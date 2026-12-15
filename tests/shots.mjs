@@ -13,8 +13,8 @@ await p.goto(`http://localhost:${PORT}/`); await p.waitForSelector('#title.on');
 await p.screenshot({ path: `${OUT}/${pre}_title.png` });
 await p.evaluate(() => window.__MUSM.start('thrissur', 'scooter')); await p.waitForTimeout(2800);
 await p.screenshot({ path: `${OUT}/${pre}_start.png` });
-for (const [n, f] of [['ride', 'r.cameras[1].index - 60'], ['shops', '700'], ['bill', '(r.billboards && r.billboards[1]) ? r.billboards[1] - 40 : 1500']]) {
-  await p.evaluate((f) => { const M = window.__MUSM, r = M.state.race; for (const k in M.keys) M.keys[k] = false; r.position = eval(f) * 200 - 1300; r.speed = 0; r.playerX = 0.05; }, f);
+for (const [n, f] of [['ride', 'r.cameras[1].index - 60'], ['cam', 'r.cameras[3].index - 22'], ['shops', '700'], ['bill', '(r.billboards && r.billboards[1]) ? r.billboards[1] - 40 : 1500']]) {
+  await p.evaluate((f) => { const M = window.__MUSM, r = M.state.race; for (const k in M.keys) M.keys[k] = false; r.position = eval(f) * 200 - 1300; r.speed = 0; r.playerX = 0.05; r.helmetT = 9; }, f);
   await p.waitForTimeout(400); await p.screenshot({ path: `${OUT}/${pre}_${n}.png` });
 }
 console.log('errors:', errs.join(' | ') || 'none');

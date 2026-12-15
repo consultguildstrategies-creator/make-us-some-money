@@ -42,6 +42,14 @@ export const sfx = {
   horn: () => { tone(415, 0.35, 'sawtooth', 0.08); tone(440, 0.35, 'sawtooth', 0.08); },
   beep: (hi) => tone(hi ? 880 : 440, 0.18, 'square', 0.1),
   shutter: () => { noise(0.05, 'highpass', 3000, 0.5); setTimeout(() => noise(0.06, 'highpass', 2500, 0.4), 90); },
+  trumpet: () => {                                   // angry elephant: rising brassy blare
+    if (!ctx || muted) return;
+    const o = ctx.createOscillator(), o2 = ctx.createOscillator(), g = ctx.createGain(), t = ctx.currentTime;
+    o.type = 'sawtooth'; o2.type = 'square'; o.frequency.setValueAtTime(220, t); o.frequency.exponentialRampToValueAtTime(880, t + 0.5);
+    o.frequency.exponentialRampToValueAtTime(620, t + 1.1); o2.frequency.setValueAtTime(330, t); o2.frequency.exponentialRampToValueAtTime(1100, t + 0.5);
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.08); g.gain.exponentialRampToValueAtTime(0.001, t + 1.2);
+    o.connect(g); o2.connect(g); g.connect(master); o.start(t); o2.start(t); o.stop(t + 1.25); o2.stop(t + 1.25);
+  },
   win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.25, 'triangle', 0.12, i * 0.12)),
 };
 

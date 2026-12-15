@@ -27,9 +27,13 @@ npm test           # headless smoke test; also: node tests/law.mjs, node tests/v
 | `assets/blender/` | Blender build + render scripts for every sprite (regenerate the art) |
 | `tools/pack_atlas.py` | Packs rendered PNGs into the atlas; anchors each frame at its ground contact |
 | `tests/law.mjs` | Rule tests: camera fine, hiding, helmet, police, pedestrian report, ladder, all three endings |
+| `tests/munnar.mjs` | Munnar: elephant crossing, horn = game over, checkpost, full bot ride |
+| `tests/phone_ui.mjs` | Phone landscape menus/results fit or scroll |
 | `tests/views.mjs` | Visual spot checks (hill crest, shield vehicle, police, helmet) |
 | `tests/smoke.mjs` | Playwright: menus, bot drive to the finish on both vehicles, screenshots, FPS, phone layout |
 | `tests/law.mjs` | Rules: camera fine, hiding, helmet, police lock/escape, pedestrian report, ladder, all three endings, save |
+| `tests/munnar.mjs` | Munnar: elephant crossing, horn = game over, checkpost, full bot ride |
+| `tests/phone_ui.mjs` | Phone landscape menus/results fit or scroll |
 | `tests/views.mjs` | Visual spot checks: hill crest, shield auto, police, helmet on |
 | `.github/workflows/deploy.yml` | Vite build → GitHub Pages |
 

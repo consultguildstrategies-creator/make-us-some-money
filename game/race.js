@@ -48,8 +48,9 @@ export class Race {
     this.track = t; const S = t.segments, N = this.finishIndex;
     const add = (i, key, offset, h, extra = {}) => S[Math.max(0, Math.min(S.length - 1, i))].sprites.push({ key, offset, h, ...extra });
 
-    // scenery: shops on both footpaths, palms, poles, lamps, bus stops
-    for (let i = 30; i < N + DRAW; i++) {
+    // scenery: town (shops, palms, poles, lamps) or ghat road (tea estates, eucalyptus, rocks, chevrons on bends)
+    if ((c.scenery.kind || 'town') === 'ghat') this.buildGhat(S, N, r, add);
+    else for (let i = 30; i < N + DRAW; i++) {
       if (i % c.scenery.shopsEvery === 0) {
         const side = r() < 0.5 ? -1 : 1, kind = SHOPS[Math.floor(r() * SHOPS.length)];
         add(i, `props/shop_${kind}_${side < 0 ? 'L' : 'R'}`, side * (1.55 + r() * 0.2), SIZES.shop, { solid: true });
@@ -66,7 +67,7 @@ export class Race {
       add(i, `props/billboard_${ADS[k % ADS.length]}_${side < 0 ? 'L' : 'R'}`, side * 2.25, SIZES.billboard, { solid: true });
       this.billboards.push(i);
     }
-    for (let k = 0; k < c.scenery.busStops; k++) add(Math.floor(200 + r() * (N - 400)), 'props/busstop', -1.45, SIZES['props/busstop'], { solid: true });
+    for (let k = 0; k < c.scenery.busStops; k++) add(Math.floor(200 + r() * (N - 400)), 'props/busstop_L', -1.55, SIZES['props/busstop'], { solid: true });
 
     // AI cameras (always on the right kerb, arm over the road) - the fine logic arrives in step 4
     this.cameras = [];
@@ -81,6 +82,22 @@ export class Race {
       add(i, 'traffic/police_jeep_parked', side * 1.6, SIZES['traffic/police_jeep_parked'], { flip: side < 0, solid: true });
       add(i - 6, 'police/officer_photo', side * 1.12, SIZES.officer, { flip: side < 0 });
       this.police.push({ index: i - 6, side, t: 0, done: false });
+    }
+    // police checkpost near the top of the ghat: booth + officer waving you down (counts as a police zone)
+    if (c.checkpost) {
+      const i = N - c.checkpost;
+      add(i + 4, 'munnar/checkpost_R', 1.75, SIZES.checkpost, { solid: true });
+      add(i, 'police/officer_stop', 1.1, SIZES.officer);
+      this.police.push({ index: i, side: 1, t: 0, done: false, checkpost: true });
+    }
+    // wild elephants crossing (Munnar). Honking at one ends the game.
+    this.elephants = [];
+    for (let k = 0; k < (c.elephants || 0); k++) {
+      const i = Math.floor(700 + (k + 0.25 + r() * 0.5) * (N - 1200) / c.elephants), dir = k % 2 ? -1 : 1;
+      add(i - 90, 'munnar/elephant_sign', 1.35, SIZES.elephantSign, { solid: true });
+      add(i - 90, 'munnar/elephant_sign', -1.35, SIZES.elephantSign, { solid: true });
+      const e = { seg: i, z: i * SEG, offset: -dir * 1.7, dir, state: 'wait', t: 0, standT: 2.2 + r() * 1.5 };
+      this.elephants.push(e); S[i].elephants = (S[i].elephants || []); S[i].elephants.push(e);
     }
     // helmet pick-ups lying on the road
     this.helmets = [];
@@ -135,6 +152,20 @@ export class Race {
     for (const car of [...this.cars, ...this.rivals]) { car.seg = t.find(car.z); car.seg.cars.push(car); }
   }
 
+  buildGhat(S, N, r, add) {
+    const c = this.cfg, sc = c.scenery, side = () => (r() < 0.5 ? -1 : 1);
+    for (let i = 30; i < N + DRAW; i++) {
+      const cv = S[i].curve;
+      if (i % sc.teaEvery === 0) add(i, 'props/tea_bushes', side() * (1.55 + r() * 2.2), SIZES['props/tea_bushes'] * (0.9 + r() * 0.5), { flip: r() < 0.5 });
+      if (i % sc.treesEvery === 4) add(i, `munnar/eucalyptus${1 + Math.floor(r() * 2)}`, side() * (2.1 + r() * 2.0), SIZES.eucalyptus * (0.8 + r() * 0.4), { flip: r() < 0.5 });
+      if (i % sc.rocksEvery === 17) add(i, 'munnar/rocks', side() * (1.6 + r() * 0.6), SIZES.rocks * (0.8 + r() * 0.6), { solid: true, flip: r() < 0.5 });
+      // chevron boards on the outside of every sharp bend (arrows point into the turn)
+      if (Math.abs(cv) >= 3 && i % 7 === 0) add(i, 'props/chevron', (cv > 0 ? -1 : 1) * 1.3, SIZES['props/chevron'], { solid: true, flip: cv > 0 });
+      if (sc.shopsEvery && i % sc.shopsEvery === 0) add(i, `props/shop_teastall_${i % 2 ? 'L' : 'R'}`, (i % 2 ? -1 : 1) * 1.6, SIZES.shop, { solid: true });
+      if (sc.polesEvery && i % sc.polesEvery === 11) add(i, 'props/ksebpole', -1.28, SIZES['props/ksebpole'], { solid: true });
+    }
+  }
+
   // ------------------------------------------------------------------ helpers
   emit(type, data = {}) { const e = { type, t: this.time, ...data }; this.events.push(e); this.hooks.onEvent && this.hooks.onEvent(e, this); }
   get trackLength() { return this.track.length; }
@@ -154,7 +185,7 @@ export class Race {
       if (keys.gas) this.speed += v.maxSpeed * v.accel * dt;
       else if (keys.brake) this.speed -= v.maxSpeed * v.brake * dt;
       else this.speed -= v.maxSpeed * 0.18 * dt;
-      if (keys.horn && !this._horn) { sfx.horn(); this.emit('horn'); } this._horn = keys.horn;
+      if (keys.horn && !this._horn) { sfx.horn(); this.emit('horn'); this.onHorn(); } this._horn = keys.horn;
     } else this.speed -= v.maxSpeed * 0.5 * dt;
     // steering lean (for sprite frame)
     const want = this.running ? (keys.left ? -1 : keys.right ? 1 : 0) : 0;
@@ -187,7 +218,7 @@ export class Race {
 
     this.position = Math.min(this.position + dt * this.speed, this.trackLength - PLAYER_Z - SEG * 2);
     this.skyOffset += 0.0006 * seg.curve * pct;
-    this.updateCars(dt); this.updatePeds(dt, seg);
+    this.updateCars(dt); this.updatePeds(dt, seg); this.updateElephants(dt);
     if (this.running && !this.finished) this.checkLaw(dt);
     if (this.helmetT > 0) this.helmetT -= dt;
     if (this.shake > 0) this.shake -= dt; if (this.flash > 0) this.flash -= dt;
@@ -290,7 +321,14 @@ export class Race {
     // rubber band: ease off when far ahead of the player, push when far behind (keeps the race close)
     const gap = (rv.z - (this.position + PLAYER_Z)) / SEG;
     const band = gap > 40 ? 0.86 : gap > 15 ? 0.94 : gap < -40 ? 1.08 : 1;
-    const target = started ? v.maxSpeed * rv.pace * band * (rv.finished ? 0.4 : 1) : 0;
+    let target = started ? v.maxSpeed * rv.pace * band * (rv.finished ? 0.4 : 1) : 0;
+    // rivals also brake for hairpins and wait for elephants
+    const segsAll = this.track.segments;
+    for (let i = 0; i < 30; i++) {
+      const s2 = segsAll[(rv.seg.index + i) % segsAll.length];
+      if (Math.abs(s2.curve) >= 6) target = Math.min(target, v.maxSpeed * 0.6);
+      for (const e of (s2.elephants || [])) if ((e.state === 'walk' || e.state === 'stand') && Math.abs(e.offset - rv.offset) < 0.8) target = 0;
+    }
     rv.speed += (target - rv.speed) * Math.min(1, dt * (started ? 0.55 : 3));
     // avoid slower vehicles ahead by drifting to the freer side
     let dir = 0; const look = 25, segs = this.track.segments;
@@ -321,6 +359,56 @@ export class Race {
           this.speed *= 0.55; this.shake = 0.35; sfx.hit(); this.emit('pedHit', { who: p.who, ped: p });
           if (this.helmetT <= 0) this.fine('ped', { who: p.who });
         }
+      }
+    }
+  }
+
+  // ------------------------------------------------------------------ elephants
+  activeElephant(maxSegs = 140) {
+    const pz = this.position + PLAYER_Z;
+    return this.elephants.find((e) => (e.state === 'walk' || e.state === 'stand') && e.z > pz - SEG * 4 && e.z - pz < maxSegs * SEG);
+  }
+
+  onHorn() {
+    if (this.finished || this.elephantAttack) return;
+    const e = this.activeElephant();
+    if (!e) return;
+    // you honked at a wild elephant
+    e.state = 'charge'; e.t = 0; this.elephantAttack = e; this.running = false;
+    sfx.trumpet ? sfx.trumpet() : sfx.hit();
+    this.emit('elephantAngry');
+  }
+
+  updateElephants(dt) {
+    if (!this.elephants.length) return;
+    const pz = this.position + PLAYER_Z, pi = Math.floor(pz / SEG);
+    for (const e of this.elephants) {
+      e.t += dt;
+      if (e.state === 'wait' && e.z - pz < 75 * SEG) { e.state = 'walk'; e.t = 0; this.emit('elephantAhead'); }
+      if (e.state === 'walk') {
+        e.offset += e.dir * 0.22 * dt;
+        if (!e.stood && Math.abs(e.offset) < 0.12) { e.state = 'stand'; e.t = 0; e.stood = true; }
+        if (Math.abs(e.offset) > 1.8) e.state = 'gone';
+      } else if (e.state === 'stand' && e.t > e.standT) { e.state = 'walk'; e.t = 0; }
+      else if (e.state === 'charge') {
+        // runs at the rider; the camera shakes; then it is over
+        e.z = Math.max(pz + SEG * 2, e.z - dt * SEG * 60); e.offset += (this.playerX - e.offset) * Math.min(1, dt * 3);
+        this.shake = 0.5; this.speed = Math.max(0, this.speed - this.veh.maxSpeed * 2 * dt);
+        if (e.t > 1.7 && !this.finished) {
+          this.finished = true; this.finalRank = this.rank(); this.speed = 0;
+          this.emit('finish', { rank: this.finalRank, elephant: true });
+        }
+      }
+      // move between segment buckets as z changes
+      const si = Math.floor(e.z / SEG);
+      if (si !== e.seg) {
+        const a = this.track.segments[e.seg].elephants; a.splice(a.indexOf(e), 1);
+        e.seg = si; const b = this.track.segments[si]; (b.elephants = b.elephants || []).push(e);
+      }
+      // riding into an elephant: it does not move, you do
+      if ((e.state === 'walk' || e.state === 'stand') && si === pi && overlap(this.playerX, W_RIDER, e.offset, e.state === 'walk' ? 0.5 : 0.3)) {
+        this.speed = 0; this.position -= SEG * 3; this.shake = 0.4; sfx.bump();
+        if (!e.bumped) { e.bumped = true; this.emit('elephantBump'); }
       }
     }
   }
@@ -367,6 +455,8 @@ export class Race {
       project(s.p2, this.playerX * ROAD_W - x - dx, playerY + CAM_H, camZ, CAM_DEPTH, W, H);
       x += dx; dx += s.curve; s.visible = false;
       if (s.p1.camera.z <= CAM_DEPTH || s.p2.screen.y >= s.p1.screen.y || s.p2.screen.y >= maxy) continue;
+      s.fog = P.fog ? 1 - Math.exp(-Math.pow((n / DRAW) * P.fogDensity, 2)) : 0;   // 0 = clear, 1 = fully fogged
+      s.fogA = 1 - s.fog * 0.92;
       s.visible = true; this.drawSegment(g, W, s, P); maxy = s.p1.screen.y;
     }
 
@@ -381,7 +471,7 @@ export class Race {
         const sx = s.p1.screen.x + unit * sp.offset * ROAD_W;
         let hPx = sp.h * UNITS_PER_M * unit, y = s.p1.screen.y;
         if (sp.pickup) { hPx = Math.max(hPx, 14); y -= (0.15 + Math.sin(this.time * 5) * 0.06) * UNITS_PER_M * unit; }
-        this.spr(sp.key, sx, y, hPx, z++, { flip: sp.flip, clip: s.clip });
+        this.spr(sp.key, sx, y, hPx, z++, { flip: sp.flip, clip: s.clip, alpha: s.fogA ?? 1 });
       }
       for (const p of s.peds) {
         if (p.state === 'done' && p.mode === 'cross') continue;
@@ -392,13 +482,21 @@ export class Race {
         else key = `people/${p.who}_idle`;
         if (p.state === 'hit') { key = `people/${p.who}_idle`; rot = p.flyDir * p.fly * 9; xx += p.flyDir * p.fly * W * 1.4; yy -= Math.sin(Math.min(p.fly * 3, Math.PI)) * H * 0.45 + p.fly * p.fly * 200; }
         if (p.state === 'hit' && p.fly > 1.2) continue;
-        this.spr(key, xx, yy, hPx, z++, { flip, rot, clip: p.state === 'hit' ? undefined : s.clip });
+        this.spr(key, xx, yy, hPx, z++, { flip, rot, clip: p.state === 'hit' ? undefined : s.clip, alpha: s.fogA ?? 1 });
+      }
+      for (const e of (s.elephants || [])) {
+        if (e.state === 'wait' || e.state === 'gone') continue;
+        const pc = (e.z % SEG) / SEG, sy = lerp(s.p1.screen.y, s.p2.screen.y, pc);
+        const u = lerp(s.p1.screen.scale, s.p2.screen.scale, pc) * W / 2;
+        const sx = lerp(s.p1.screen.x, s.p2.screen.x, pc) + u * e.offset * ROAD_W;
+        const key = e.state === 'charge' ? 'munnar/elephant_charge' : e.state === 'stand' ? 'munnar/elephant_front' : `munnar/elephant_walk${Math.floor(e.t * 3) % 4}`;
+        this.spr(key, sx, sy, SIZES.elephant * UNITS_PER_M * u, z++, { flip: e.state === 'walk' && e.dir < 0, clip: s.clip, alpha: s.fogA });
       }
       for (const car of s.cars) {
         const pc = (car.z % SEG) / SEG, sy = lerp(s.p1.screen.y, s.p2.screen.y, pc);
         const scl = lerp(s.p1.screen.scale, s.p2.screen.scale, pc), u = scl * W / 2;
         const sx = lerp(s.p1.screen.x, s.p2.screen.x, pc) + u * car.offset * ROAD_W, hPx = car.h * UNITS_PER_M * u;
-        this.spr(car.rival ? `${car.key}_${car.lean}` : car.key, sx, sy, hPx, z++, { clip: s.clip });
+        this.spr(car.rival ? `${car.key}_${car.lean}` : car.key, sx, sy, hPx, z++, { clip: s.clip, alpha: s.fogA ?? 1 });
       }
     }
     for (let i = this.poolUsed; i < this.pool.length; i++) this.pool[i].visible = false;
@@ -421,6 +519,7 @@ export class Race {
 
   drawSegment(g, W, s, P) {
     const a = s.p1.screen, b = s.p2.screen, st = s.stripe;
+    if (s.fog > 0.01) P = fogged(P, s.fog);
     g.rect(0, b.y, W, a.y - b.y).fill(P.grass[st]);
     const pw1 = a.w * 1.32, pw2 = b.w * 1.32;                       // footpath
     quad(g, a.x - pw1, a.y, a.x + pw1, a.y, b.x + pw2, b.y, b.x - pw2, b.y, P.path[st]);
@@ -462,6 +561,15 @@ export class Race {
   destroy() { setEngine(0, false); this.root.destroy({ children: true }); }
 }
 
+// palette with every road colour pulled toward the fog colour (cached in 16 steps)
+const fogCache = new Map();
+function fogged(P, f) {
+  const q = Math.round(f * 16) / 16, k = P; let m = fogCache.get(k); if (!m) { m = new Map(); fogCache.set(k, m); }
+  let out = m.get(q); if (out) return out;
+  const fm = (c) => mix(c, P.fog, q);
+  out = { ...P, grass: P.grass.map(fm), road: P.road.map(fm), kerb: P.kerb.map(fm), path: P.path.map(fm), lane: fm(P.lane) };
+  m.set(q, out); return out;
+}
 function overlap(x1, w1, x2, w2) { return Math.abs(x1 - x2) < (w1 + w2); }
 function lerp(a, b, t) { return a + (b - a) * t; }
 function quad(g, x1, y1, x2, y2, x3, y3, x4, y4, color) { g.poly([x1, y1, x2, y2, x3, y3, x4, y4]).fill(color); }

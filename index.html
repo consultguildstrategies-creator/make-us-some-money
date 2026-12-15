@@ -99,6 +99,25 @@
   .partners { display: flex; align-items: center; gap: 18px; margin-top: 6px; } .partners img { height: 56px; } .partners span { font-size: 22px; opacity: .7; }
   .credit { font-size: 11px; opacity: .6; margin-top: 2px; }
   .report .said b { color: #111; font-weight: 800; }
+  /* short landscape phones: everything must fit or scroll, never get cut off */
+  .screen { overflow-y: auto; justify-content: safe center; }
+  @media (max-height: 500px) {
+    .screen { gap: 8px; padding: 10px 14px; }
+    h1 { font-size: clamp(24px, 6vh, 40px); }
+    .veh { width: 130px; padding: 6px; font-size: 13px; } .veh img { height: 64px; }
+    .card { width: 30vw; min-width: 180px; padding: 8px 10px; font-size: 13px; } .card small { font-size: 11px; }
+    #stages { gap: 8px; }
+    .partners img { height: 40px; }
+    .report { max-height: 46vh; font-size: 12px; }
+    #result { justify-content: flex-start; }
+    #result h1 { font-size: 26px; }
+    .resgrid { flex-wrap: nowrap; gap: 10px; align-items: center; }
+    .officer img { height: 34vh; } .bubble { font-size: 12px; padding: 6px 10px; max-width: 220px; }
+    #res-stats div { padding: 4px; } #res-stats b { font-size: 16px; }
+    #result .report { max-height: 34vh; }
+    #safety { font-size: 13px; }
+    #result button, #result .btn { padding: 8px 16px; }
+  }
 </style>
 </head>
 <body>

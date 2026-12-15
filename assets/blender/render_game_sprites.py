@@ -31,7 +31,10 @@ def put_helmet(c, rig):
     bpy.context.view_layer.update()
     for o in [o for o in bpy.context.scene.objects if o.name in h.all_objects and o.parent is None]:
         o.parent = piv; o.matrix_parent_inverse = piv.matrix_world.inverted()
-    s = 0.34 / size; piv.scale = (s, s, s)
+    s = 0.40 / size; piv.scale = (s, s, s)
+    # hide the hair so it can't poke through the shell
+    for o in c.all_objects:
+        if o and o.type == 'MESH' and any(m and m.name.endswith('_Hair') for m in o.data.materials): o.hide_render = True
     x0 = rig.data.bones[0].head_local.x
     piv.location = (x0, 0.0, 1.80); piv.rotation_euler = (0, 0, math.pi)   # person rest space, facing -Y
     bone_parent(piv, rig, "head")
@@ -139,18 +142,21 @@ if want("props"):
         reset(samples=12, sun=(8, -4, 0)); kit_append("StreetKit", coll)
         shoot(path("props", coll.replace("St_", "").lower()), (0, 1, 0), res, elev=0.10, fill=2.2)
     for coll in ("St_Shop_TeaStall", "St_Shop_Mobile", "St_Shop_Bakery", "St_Shop_Medicals", "St_Shop_Closed"):
-        for side, rz, cd in (("L", math.pi/2, (-1.1, 1, 0)), ("R", -math.pi/2, (1.1, 1, 0))):
-            reset(samples=12, sun=(8, -4, 0)); c = kit_append("StreetKit", coll)   # sun overhead: contact shadow stays under the shop
-            # rotate the whole shop about its own centre so its front faces the road
+        for side, rz, cd in (("L", math.pi/2, (-0.9, 1, 0)), ("R", -math.pi/2, (0.9, 1, 0))):
+            reset(samples=14, sun=(32, -10, 25)); c = kit_append("StreetKit", coll)
             from render_lib import bbox_of
             lo, hi = bbox_of(list(c.all_objects)); ctr = (lo + hi) / 2
-            piv = empty("piv"); piv.location = ctr
+            # concrete pad flush with the ground, a little bigger than the footprint: the building visibly sits on it
+            pad = mat("Pad", "BFB094", 0.9)
+            box((ctr.x, ctr.y, 0.01), (hi.x - lo.x + 0.9, hi.y - lo.y + 0.9, 0.02), pad, None, 0.0)
+            piv = empty("piv"); piv.location = (ctr.x, ctr.y, 0)
             bpy.context.view_layer.update()
             for o in bpy.context.scene.objects:
                 if o.parent is None and o is not piv and not o.is_shadow_catcher and o.type not in ('LIGHT', 'CAMERA'):
-                    mw = o.matrix_world.copy(); o.parent = piv; o.matrix_parent_inverse = piv.matrix_world.inverted()
+                    o.parent = piv; o.matrix_parent_inverse = piv.matrix_world.inverted()
             piv.rotation_euler = (0, 0, rz)
-            shoot(path("props", f"{coll.replace('St_Shop_', 'shop_').lower()}_{side}"), cd, (320, 300), elev=0.18, fill=2.0)
+            # camera height/angle close to the in-game view (higher, looking down the road)
+            shoot(path("props", f"{coll.replace('St_Shop_', 'shop_').lower()}_{side}"), cd, (340, 320), elev=0.38, fill=2.0)
     reset(samples=12); tea_bushes(); shoot(path("props", "tea_bushes"), (0, 1, 0), (360, 200), elev=0.30, fill=1.8)
     reset(samples=12); chevron_barrier(); shoot(path("props", "chevron"), (0, 1, 0), (360, 160), elev=0.15, fill=1.9)
     reset(samples=12); metro_pillar(); shoot(path("props", "metro_pillar"), (0, 1, 0), (300, 340), elev=0.05, fill=1.8)

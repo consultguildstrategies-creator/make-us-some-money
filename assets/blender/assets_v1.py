@@ -312,11 +312,15 @@ def ai_camera_pole(side='R'):
         sph((x+0.08, -0.33, 5.53), 0.018, red, root)
         box((x, -0.05, 5.6), (0.30, 0.60, 0.02), white, root, 0.005)
     box((-s*0.15, 0, 6.15), (0.9, 0.6, 0.04), panel, root, 0.01, (math.radians(-30), 0, 0))
-    box((0, -0.10, 3.3), (1.10, 0.04, 1.20), yel, root, 0.02); box((0, -0.09, 3.3), (1.14, 0.03, 1.24), ink, root, 0.02)
-    text("AI CAMERA", (0, -0.125, 3.66), 0.19, ink, root)
-    text("SMILE PLEASE", (0, -0.125, 3.38), 0.13, ink, root)
-    text("₹500 PER SMILE", (0, -0.125, 3.12), 0.12, redink, root)
-    text("with love, Keralam", (0, -0.125, 2.88), 0.09, ink, root)
+    # bright, slightly self-lit yellow board (retro-reflective look) so it reads from far away
+    glow = mat("Ac_YellowGlow", "FFD60A", 0.35, emit="FFD60A", es=0.9)
+    red = mat("Ac_RedBand", "D7263D", 0.4, emit="D7263D", es=0.4)
+    box((0, -0.10, 3.40), (1.70, 0.05, 1.85), glow, root, 0.02); box((0, -0.08, 3.40), (1.80, 0.04, 1.95), ink, root, 0.02)
+    box((0, -0.13, 4.13), (1.70, 0.02, 0.36), red, root, 0.01)                      # red header band
+    text("AI CAMERA", (0, -0.15, 4.13), 0.3, mat("Ac_White", "EDEDEA", 0.4), root)
+    text("SMILE\nPLEASE", (0, -0.15, 3.62), 0.34, ink, root)
+    text("₹500 PER SMILE", (0, -0.15, 3.08), 0.24, redink, root)
+    text("with love, Keralam", (0, -0.15, 2.78), 0.15, ink, root)
     return root
 
 # ---------------------------------------------------------------- Munnar / Kochi props

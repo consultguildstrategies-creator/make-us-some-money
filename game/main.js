@@ -109,6 +109,7 @@ function startRace(app, sheet, stageId, vehicle) {
   show('none'); $('#hud').classList.add('on'); $('#pad').classList.add('on'); $('#sold').innerHTML = '';
   $('#hud-stage').textContent = `Stage ${state.stage.n} · ${state.stage.name} · ${VEHICLES[vehicle].label}`;
   countdown(r);
+  if (state.stage.elephants) setTimeout(() => state.race === r && toast('🐘 MUNNAR RULE', 'Wild elephants cross this road. Honk at one and the game is over.', 'info'), 300);
   return r;
 }
 
@@ -144,7 +145,10 @@ function onEvent(e, r) {
     case 'policeEscaped': toast('💨 ESCAPED', 'Too fast for the officer’s phone camera.', 'good'); break;
     case 'helmet': toast('⛑️ HELMET PICKED UP', HELMET_LINE, 'good'); break;
     case 'rivalCaught': toast('📸 RIVAL CAUGHT', pick(RIVAL_CAUGHT[e.id]), 'info'); break;
-    case 'finish': setTimeout(() => { if (state.race === r) results(r, e); }, e.houseSold ? 2300 : 1300); break;
+    case 'elephantAhead': toast('🐘 ELEPHANT CROSSING', 'Slow down. Wait. And whatever you do: do NOT honk.', 'info'); break;
+    case 'elephantBump': toast('🐘 BOINK', 'You rode into an elephant. The elephant did not notice.', 'info'); break;
+    case 'elephantAngry': toast('🐘 YOU HONKED AT AN ELEPHANT', 'It remembers. It is coming.', 'fine'); break;
+    case 'finish': setTimeout(() => { if (state.race === r) results(r, e); }, e.houseSold ? 2300 : e.elephant ? 600 : 1300); break;
   }
 }
 
@@ -180,13 +184,13 @@ function clearOverlays() { toasts.length = 0; $('#toast').classList.remove('on')
 
 function results(r, e) {
   clearOverlays();
-  const res = { rank: e.rank, challan: r.challan, houseSold: !!e.houseSold, fines: r.report.length };
+  const res = { rank: e.rank, challan: r.challan, houseSold: !!e.houseSold, elephant: !!e.elephant, fines: r.report.length };
   const t = trophyFor(res); saveResult(state.stage.id, { ...res, trophy: t.img });
   sfx.win();
   $('#res-trophy').src = `assets/${t.img}.webp`;
   $('#res-line').textContent = `“${t.line}”`;
-  $('#res-title').textContent = res.houseSold ? 'House sold.' : ['', '1st place!', '2nd place', '3rd place', '4th place'][res.rank];
-  $('#res-stats').innerHTML = `<div><b>${res.houseSold ? '—' : ['', '1st', '2nd', '3rd', '4th'][res.rank]}</b><span>position</span></div>
+  $('#res-title').textContent = res.elephant ? 'Elephant attack. Game over.' : res.houseSold ? 'House sold.' : ['', '1st place!', '2nd place', '3rd place', '4th place'][res.rank];
+  $('#res-stats').innerHTML = `<div><b>${res.houseSold || res.elephant ? '—' : ['', '1st', '2nd', '3rd', '4th'][res.rank]}</b><span>position</span></div>
     <div><b>${res.fines}</b><span>challans</span></div><div><b class="neg">${res.challan ? '−' + rupees(res.challan) : '₹0'}</b><span>total</span></div>
     <div><b>${r.sold.length ? r.sold.map((it) => LADDER.find((l) => l.item === it).icon).join('') : '—'}</b><span>sold</span></div>`;
   $('#report').innerHTML = reportHtml(r);

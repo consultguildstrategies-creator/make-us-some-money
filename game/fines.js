@@ -156,6 +156,7 @@ export function makeEntry(n, source, info, stageId, time) {
 }
 
 export function trophyFor(result) {
+  if (result.elephant) return { img: 'trophy_plain', line: 'You honked at a wild elephant? Take this helmet. It will not help. Next time, DL cut. And respect the elephant.' };
   if (result.houseSold) return { img: 'trophy_sold', line: 'No house, no problem. Helmet is free. Next time, DL cut.' };
   if (result.rank === 1 && result.challan <= 1000) return { img: 'trophy_gold', line: 'Very good. Next time wear this one. Otherwise, DL cut.' };
   return { img: 'trophy_plain', line: `₹${result.challan.toLocaleString('en-IN')} collected. Next time, DL cut.` };

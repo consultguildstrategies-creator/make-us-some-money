@@ -2,11 +2,12 @@
 // Sprite names refer to frames in public/assets/atlas*.json. Sizes are world heights in metres.
 
 export const SIZES = {
-  'props/palm': 8.5, 'props/ksebpole': 9, 'props/streetlamp': 7, 'props/aicam_R': 6.6, 'props/aicam_L': 6.6,
+  'props/palm': 8.5, 'props/ksebpole': 9, 'props/streetlamp': 7, 'props/aicam_R': 7.4, 'props/aicam_L': 7.4,
   'props/busstop': 2.7, 'props/cone': 0.7, 'props/chevron': 1.3, 'props/metro_pillar': 10.5, 'props/tea_bushes': 1.4,
   'props/helmet_pickup': 0.45, shop: 3.6, billboard: 6.6,
   car: 1.55, 'traffic/autorickshaw': 1.85, 'traffic/police_jeep': 2.25, 'traffic/police_jeep_parked': 2.25,
   person: 1.72, officer: 1.85, rider: 1.72,
+  checkpost: 3.4, elephantSign: 3.4, eucalyptus: 11, rocks: 1.7, elephant: 3.1,
 };
 
 export const SHOPS = ['teastall', 'mobile', 'bakery', 'medicals', 'closed'];
@@ -31,6 +32,19 @@ export const STAGES = [
   },
   { id: 'kochi', n: 2, name: 'Kochi · MG Road to Marine Drive', km: 5, built: false,
     blurb: 'Police jeep chases you. Jogging tourists. Metro pillars.' },
-  { id: 'munnar', n: 3, name: 'Munnar Ghat Road', km: 6, built: false,
-    blurb: 'Hairpin bends, fog, tea estates and a checkpost at the top.' },
+  {
+    id: 'munnar', n: 3, name: 'Munnar Ghat Road', km: 6, built: true, seed: 6011,
+    blurb: 'Hairpin bends, mist and tea estates. Wild elephants cross here. Do NOT honk.',
+    palette: { skyTop: 0x9fb8c8, skyBottom: 0xe2e8ea, hills: 0x5d7f6a, hills2: 0x86a08f,
+      grass: [0x3f7f3a, 0x3a7735], road: [0x55575c, 0x505257], kerb: [0xf2c814, 0x1c1c1e],
+      lane: 0xf4f4ef, path: [0x8a7a5c, 0x837456], fog: 0xdfe6e8, fogDensity: 3 },
+    // ghat road: climbing hairpins [enter, hold, leave, curve, hill(m)]
+    track: [[20, 60, 20, 0, 6], [12, 30, 12, 7, 5], [20, 50, 20, 0, 4], [12, 30, 12, -7, 5], [25, 70, 25, 2.5, 3],
+      [10, 26, 10, 8, 4], [20, 60, 20, -3, -3], [12, 30, 12, -7.5, 5], [30, 90, 30, 1.5, -4], [12, 28, 12, 7, 4],
+      [25, 80, 25, -2, -6], [12, 34, 12, -6.5, 3], [30, 120, 30, 0, -12]],
+    scenery: { kind: 'ghat', teaEvery: 3, treesEvery: 11, rocksEvery: 45, shopsEvery: 160, polesEvery: 40, busStops: 1, billboardsEvery: 520 },
+    traffic: 26, peds: { crossing: 8, roadside: 70, reporters: 16 },
+    aiCameras: 5, police: 2, helmets: 10, checkpost: 300, elephants: 3,
+    rivals: ['rahul', 'dev', 'mathew'],
+  },
 ];
