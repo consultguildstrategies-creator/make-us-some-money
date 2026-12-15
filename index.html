@@ -1,0 +1,161 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self' data: blob:; worker-src 'self' blob:; font-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta name="referrer" content="no-referrer">
+<title>Make Us Some Money — with love, Keralam AI Camera</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="theme-color" content="#14161a">
+<style>
+  :root { --y: #ffc60d; --ink: #14161a; --red: #d7263d; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body { margin: 0; height: 100%; background: var(--ink); color: #fff; font: 15px/1.35 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; overflow: hidden; touch-action: none; user-select: none; }
+  #stage { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; }
+  #stage canvas { width: 100vw; height: 100vh; object-fit: fill; image-rendering: auto; }
+  .screen { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; flex-direction: column; gap: 14px; padding: 20px;
+    background: radial-gradient(ellipse at center, rgba(20,22,26,.72), rgba(20,22,26,.94)); text-align: center; z-index: 5; }
+  .screen.on { display: flex; }
+  h1 { margin: 0; font-size: clamp(30px, 7vw, 64px); letter-spacing: 1px; color: var(--y); text-shadow: 0 4px 0 #000; line-height: 1; }
+  .sub { font-style: italic; opacity: .9; font-size: clamp(14px, 2.4vw, 20px); }
+  .stamp { display: inline-block; border: 3px solid var(--red); color: var(--red); padding: 4px 10px; transform: rotate(-4deg); font-weight: 800; letter-spacing: 2px; background: rgba(255,255,255,.06); }
+  button { font: inherit; cursor: pointer; border: 0; border-radius: 12px; padding: 12px 22px; font-weight: 700; background: var(--y); color: var(--ink); }
+  button.ghost { background: transparent; color: #fff; border: 2px solid rgba(255,255,255,.4); }
+  .row { display: flex; gap: 14px; flex-wrap: wrap; justify-content: center; }
+  .veh { background: #22252b; color: #fff; border: 3px solid transparent; width: 170px; padding: 10px; }
+  .veh img { height: 120px; display: block; margin: 0 auto 6px; }
+  .veh.sel { border-color: var(--y); }
+  #stages { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; max-width: 900px; }
+  .card { background: #22252b; color: #fff; text-align: left; width: 260px; display: flex; flex-direction: column; gap: 4px; border: 2px solid #333; }
+  .card b { color: var(--y); } .card small { opacity: .75; font-weight: 400; } .card em { font-size: 12px; color: #9fe3b5; font-style: normal; }
+  #result { justify-content: flex-start; overflow-y: auto; padding-top: 24px; }
+  .resgrid { display: flex; gap: 18px; align-items: flex-start; justify-content: center; flex-wrap: wrap; max-width: 980px; width: 100%; }
+  .officer { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+  .officer img { height: min(46vh, 330px); filter: drop-shadow(0 8px 10px rgba(0,0,0,.5)); }
+  .bubble { background: #fff; color: var(--ink); font-weight: 700; padding: 10px 14px; border-radius: 14px; max-width: 300px; position: relative; }
+  .bubble:after { content: ''; position: absolute; left: 50%; top: -10px; border: 10px solid transparent; border-bottom-color: #fff; border-top: 0; transform: translateX(-50%); }
+  .resright { flex: 1; min-width: 280px; max-width: 560px; display: flex; flex-direction: column; gap: 10px; text-align: left; }
+  #res-stats { display: flex; gap: 10px; } #res-stats div { flex: 1; background: #22252b; border-radius: 10px; padding: 8px; text-align: center; }
+  #res-stats b { display: block; font-size: 22px; } #res-stats span { font-size: 11px; opacity: .7; } .neg { color: #ff6b6b; }
+  .report { background: #f4efe1; color: #222; border-radius: 6px; padding: 10px 14px; max-height: 38vh; overflow-y: auto; font-family: "Courier New", monospace; font-size: 13px; border-left: 6px solid var(--red); }
+  .report h3 { margin: 0 0 6px; font-size: 14px; letter-spacing: 1px; } .report article { border-top: 1px dashed #999; padding: 6px 0; }
+  .report header { display: flex; gap: 8px; align-items: baseline; flex-wrap: wrap; } .report header span { opacity: .7; } .report header em { margin-left: auto; color: #b00; font-style: normal; font-weight: 700; }
+  .report p { margin: 2px 0; } .report i { color: #555; } .report .st { color: #b00; font-weight: 700; } .report .clean { margin: 0; }
+  #safety { font-weight: 800; color: var(--y); text-align: center; }
+  a.btn { font-weight: 700; border-radius: 12px; padding: 12px 22px; text-decoration: none; background: #fff; color: var(--ink); }
+  #paused .report { max-width: 560px; width: 100%; text-align: left; }
+  .card.locked { opacity: .45; cursor: not-allowed; }
+  #hud { position: fixed; inset: 0; pointer-events: none; display: none; z-index: 3; font-weight: 700; text-shadow: 0 2px 2px #000; }
+  #hud.on { display: block; }
+  .box { position: absolute; top: 10px; background: rgba(0,0,0,.45); border-radius: 10px; padding: 6px 10px; }
+  #hud-l { left: 10px; } #hud-r { right: 10px; text-align: right; }
+  #hud-l .big, #hud-r .big { font-size: 26px; } #hud-challan { color: #ff5a5a; }
+  #hud-stage { font-size: 11px; opacity: .8; font-weight: 600; }
+  #bar { position: absolute; top: 14px; left: 50%; width: 34vw; transform: translateX(-50%); height: 8px; background: rgba(0,0,0,.5); border-radius: 6px; }
+  #bar i { position: absolute; top: -4px; width: 14px; height: 14px; border-radius: 50%; transform: translateX(-50%); border: 2px solid #000; }
+  #bar-me { background: var(--y); z-index: 2; } #bar-r0 { background: #d6336c; } #bar-r1 { background: #f28c28; } #bar-r2 { background: #ccc; }
+  #topbtns { position: absolute; top: 10px; right: 150px; display: flex; gap: 6px; pointer-events: auto; }
+  #topbtns button { padding: 6px 10px; background: rgba(0,0,0,.5); color: #fff; font-size: 16px; }
+  #toast { position: absolute; left: 50%; top: 24%; transform: translate(-50%, -50%) scale(.85); max-width: min(560px, 86vw); padding: 8px 16px; border-radius: 12px;
+    opacity: 0; transition: .18s; text-align: center; display: flex; flex-direction: column; gap: 2px; background: #333; }
+  #toast.on { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+  #toast b { font-size: 20px; letter-spacing: .5px; } #toast span { font-size: 13px; font-weight: 600; opacity: .95; }
+  #toast.fine { background: var(--red); } #toast.good { background: #1f8a4c; } #toast.info { background: rgba(20,22,26,.85); }
+  #stampbox { position: fixed; inset: 0; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; z-index: 7; background: rgba(0,0,0,.35); pointer-events: none; text-align: center; padding: 20px; }
+  #stampbox.on { display: flex; animation: thump .35s ease-out; }
+  .stampbig { font-size: clamp(30px, 7vw, 70px); font-weight: 900; color: var(--red); border: 6px solid var(--red); padding: 6px 22px; transform: rotate(-6deg); background: rgba(255,255,255,.92); border-radius: 8px; }
+  @keyframes thump { from { transform: scale(1.6); opacity: 0; } to { transform: scale(1); opacity: 1; } }
+  #lock, #helm { position: absolute; left: 50%; top: 62px; transform: translateX(-50%); display: none; background: rgba(0,0,0,.55); padding: 4px 10px; border-radius: 8px; font-size: 13px; }
+  #lock.on, #helm.on { display: block; } #helm { top: 92px; background: rgba(31,138,76,.8); }
+  #lock em { display: block; width: 180px; height: 7px; background: #333; border-radius: 4px; margin-top: 3px; overflow: hidden; }
+  #lock i { display: block; height: 100%; width: 0; background: var(--red); }
+  #sold { font-size: 20px; margin-top: 2px; }
+  #count { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; font-size: 22vh; font-weight: 900; color: var(--y); text-shadow: 0 6px 0 #000; z-index: 4; pointer-events: none; }
+  #count.on { display: flex; }
+  #pad { position: fixed; inset: auto 0 0 0; height: 0; display: none; z-index: 4; }
+  #pad.on { display: block; }
+  @media (hover: hover) and (pointer: fine) { #pad.on { display: none; } }
+  .pb { position: fixed; bottom: 16px; border-radius: 16px; background: rgba(255,255,255,.18); border: 2px solid rgba(255,255,255,.45); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-weight: 900; font-size: 26px; touch-action: none; }
+  .pb.down { background: rgba(255,198,13,.55); }
+  #k-left { left: 14px; width: 86px; height: 86px; } #k-right { left: 112px; width: 86px; height: 86px; }
+  #k-gas { right: 14px; width: 92px; height: 150px; font-size: 18px; transform: perspective(300px) rotateX(18deg); }
+  #k-brake { right: 118px; width: 80px; height: 100px; font-size: 16px; transform: perspective(300px) rotateX(18deg); }
+  #k-gas.down { background: rgba(60,200,90,.7); } #k-brake.down { background: rgba(215,38,61,.7); }
+  #k-horn { left: 60px; bottom: 112px; width: 86px; height: 44px; font-size: 14px; }
+  #paused { z-index: 6; }
+  #err { position: fixed; left: 8px; bottom: 8px; background: #b00; padding: 6px 10px; border-radius: 6px; display: none; z-index: 9; font-size: 12px; }
+  #loading { position: fixed; inset: 0; display: flex; align-items: center; justify-content: center; font-weight: 700; color: var(--y); z-index: 10; background: var(--ink); }
+  .foot { position: fixed; bottom: 10px; font-size: 12px; opacity: .6; }
+  /* portrait phones: block the game with a turn-your-phone message (same as Patham Classum Gusthiyum) */
+  #rotate { position: fixed; inset: 0; z-index: 50; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+    background: var(--ink); text-align: center; padding: 24px; }
+  #rotate b { font-size: 22px; color: var(--y); } #rotate span { opacity: .8; max-width: 260px; }
+  #rotate .phone { font-size: 64px; animation: turn 1.6s ease-in-out infinite; }
+  @keyframes turn { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
+  @media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
+</style>
+</head>
+<body>
+<div id="stage"></div>
+<div id="loading">Loading…</div>
+
+<section class="screen" id="title">
+  <h1>MAKE US SOME MONEY</h1>
+  <div class="sub">with love, Keralam AI Camera</div>
+  <div class="stamp">NO HELMET · ₹500 PER SMILE</div>
+  <button id="btn-play">Ride</button>
+  <div class="foot">A Rent24 waiting-room game · rent24now.com</div>
+</section>
+
+<section class="screen" id="pick">
+  <div class="sub">Pick your ride</div>
+  <div class="row">
+    <button class="veh sel" data-veh="scooter"><img src="assets/pick_scooter.webp" alt="">Scooter<br><small>Nimble, easy brakes</small></button>
+    <button class="veh" data-veh="bike"><img src="assets/pick_bike.webp" alt="">Bike<br><small>Faster, less grip</small></button>
+  </div>
+  <div class="sub">Pick a stage</div>
+  <div id="stages"></div>
+  <button class="ghost" id="btn-home">Back</button>
+</section>
+
+<section class="screen" id="result">
+  <h1 id="res-title">Finished</h1>
+  <div class="resgrid">
+    <div class="officer"><img id="res-trophy" alt="Police officer holding a helmet"><div class="bubble" id="res-line"></div></div>
+    <div class="resright"><div id="res-stats"></div><div class="report" id="report"></div></div>
+  </div>
+  <div id="safety"></div>
+  <div class="row"><button id="btn-again">Ride again</button><button class="ghost" id="btn-menu">Stages</button>
+    <a class="btn back-booking" href="https://rent24now.com/" rel="noopener">Back to my booking</a></div>
+</section>
+
+<section class="screen" id="paused"><h1>Paused</h1>
+  <div class="report" id="pause-report"></div>
+  <div class="row"><button id="btn-resume">Resume</button><button class="ghost" id="btn-quit">Quit to stages</button></div>
+</section>
+
+<div id="hud">
+  <div class="box" id="hud-l"><div><span class="big" id="hud-pos">1/4</span> · <span class="big" id="hud-speed">0</span> km/h</div>
+    <div><span id="hud-km">0.00</span> km</div><div id="hud-stage"></div></div>
+  <div id="bar"><i id="bar-r0"></i><i id="bar-r1"></i><i id="bar-r2"></i><i id="bar-me"></i></div>
+  <div class="box" id="hud-r"><div>Challan total</div><div class="big" id="hud-challan">₹0</div><div id="sold"></div></div>
+  <div id="lock">👮 Officer is taking your photo…<em><i></i></em></div>
+  <div id="helm">⛑️ Helmet on · <span>10</span>s</div>
+  <div id="topbtns"><button id="btn-pause">❚❚</button><button id="btn-mute">🔊</button></div>
+  <div id="toast"></div>
+</div>
+<div id="count"></div>
+<div id="stampbox"></div>
+<div id="pad">
+  <div class="pb" id="k-left" data-key="left">◀</div><div class="pb" id="k-right" data-key="right">▶</div>
+  <div class="pb" id="k-horn" data-key="horn">HORN</div>
+  <div class="pb" id="k-brake" data-key="brake">BRAKE</div><div class="pb" id="k-gas" data-key="gas">GAS</div>
+</div>
+<div id="rotate"><div class="phone">📱</div><b>Turn your phone sideways</b><span>The road is wider in landscape. The AI cameras will wait.</span></div>
+<div id="err"></div>
+<script type="module" src="/game/main.js"></script>
+</body>
+</html>

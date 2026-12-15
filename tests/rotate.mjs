@@ -1,0 +1,25 @@
+// Portrait phones: turn-your-phone overlay, countdown waits, mid-race rotation pauses.
+import { chromium } from 'playwright';
+import { spawn } from 'node:child_process';
+const PORT = 4176, OUT = 'tests/out';
+const server = spawn('npx', ['vite', 'preview', '--port', String(PORT), '--strictPort'], { stdio: 'ignore' });
+await new Promise((r) => setTimeout(r, 2500));
+const b = await chromium.launch({ executablePath: process.env.CHROME || '/usr/bin/google-chrome', args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader'] });
+const ctx = await b.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
+const p = await ctx.newPage(); const errs = []; p.on('pageerror', (e) => errs.push(e.message));
+const res = []; const ok = (n, v, i = '') => { res.push(v); console.log(v ? 'PASS' : 'FAIL', n, i); };
+await p.goto(`http://localhost:${PORT}/`); await p.waitForSelector('#title.on');
+ok('portrait: overlay shown', await p.isVisible('#rotate')); await p.screenshot({ path: `${OUT}/rotate_portrait.png` });
+await p.evaluate(() => window.__MUSM.start('thrissur', 'scooter')); await p.waitForTimeout(3500);
+ok('portrait: race does not start', await p.evaluate(() => { const r = window.__MUSM.state.race; return !r.running && r.position === 0; }));
+await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(3500);
+ok('landscape: overlay hidden', !(await p.isVisible('#rotate')));
+await p.evaluate(() => { window.__MUSM.keys.gas = true; }); await p.waitForTimeout(1500);
+ok('landscape: race runs', await p.evaluate(() => { const r = window.__MUSM.state.race; return r.running && r.position > 0; }));
+await p.setViewportSize({ width: 390, height: 844 }); await p.waitForTimeout(600);
+const pos = await p.evaluate(() => window.__MUSM.state.race.position); await p.waitForTimeout(1000);
+ok('turned upright mid-race: paused', await p.evaluate((x) => window.__MUSM.state.paused && window.__MUSM.state.race.position === x, pos));
+await p.setViewportSize({ width: 844, height: 390 }); await p.waitForTimeout(500);
+ok('back to landscape: pause screen waiting', await p.isVisible('#paused.on')); await p.screenshot({ path: `${OUT}/rotate_back.png` });
+ok('no page errors', errs.length === 0, errs.join(' | '));
+await b.close(); server.kill(); process.exit(res.every(Boolean) ? 0 : 1);
