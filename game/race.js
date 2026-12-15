@@ -53,7 +53,7 @@ export class Race {
     else for (let i = 30; i < N + DRAW; i++) {
       if (i % c.scenery.shopsEvery === 0) {
         const side = r() < 0.5 ? -1 : 1, kind = SHOPS[Math.floor(r() * SHOPS.length)];
-        add(i, `props/shop_${kind}_${side < 0 ? 'L' : 'R'}`, side * (1.55 + r() * 0.2), SIZES.shop, { solid: true });
+        add(i, `props/shop_${kind}`, side * (1.55 + r() * 0.2), SIZES.shop, { solid: true });
       }
       if (i % c.scenery.palmsEvery === 3) add(i, 'props/palm', (r() < 0.5 ? -1 : 1) * (2.3 + r() * 1.2), SIZES['props/palm'] * (0.85 + r() * 0.3), { flip: r() < 0.5 });
       if (i % c.scenery.polesEvery === 11) add(i, 'props/ksebpole', -1.28, SIZES['props/ksebpole'], { solid: true });
@@ -64,10 +64,10 @@ export class Race {
     const ADS = ['taxi', 'laptop', 'scooter', 'web'];
     for (let i = 120, k = 0; i < N; i += c.scenery.billboardsEvery || 330, k++) {
       const side = k % 2 ? -1 : 1;
-      add(i, `props/billboard_${ADS[k % ADS.length]}_${side < 0 ? 'L' : 'R'}`, side * 2.25, SIZES.billboard, { solid: true });
+      add(i, `props/billboard_${ADS[k % ADS.length]}`, side * 2.25, SIZES.billboard, { solid: true });
       this.billboards.push(i);
     }
-    for (let k = 0; k < c.scenery.busStops; k++) add(Math.floor(200 + r() * (N - 400)), 'props/busstop_L', -1.55, SIZES['props/busstop'], { solid: true });
+    for (let k = 0; k < c.scenery.busStops; k++) add(Math.floor(200 + r() * (N - 400)), 'props/busstop', -1.55, SIZES['props/busstop'], { solid: true });
 
     // AI cameras (always on the right kerb, arm over the road) - the fine logic arrives in step 4
     this.cameras = [];
@@ -86,7 +86,7 @@ export class Race {
     // police checkpost near the top of the ghat: booth + officer waving you down (counts as a police zone)
     if (c.checkpost) {
       const i = N - c.checkpost;
-      add(i + 4, 'munnar/checkpost_R', 1.75, SIZES.checkpost, { solid: true });
+      add(i + 4, 'munnar/checkpost', 1.7, SIZES.checkpost, { solid: true });
       add(i, 'police/officer_stop', 1.1, SIZES.officer);
       this.police.push({ index: i, side: 1, t: 0, done: false, checkpost: true });
     }
@@ -96,8 +96,12 @@ export class Race {
       const i = Math.floor(700 + (k + 0.25 + r() * 0.5) * (N - 1200) / c.elephants), dir = k % 2 ? -1 : 1;
       add(i - 90, 'munnar/elephant_sign', 1.35, SIZES.elephantSign, { solid: true });
       add(i - 90, 'munnar/elephant_sign', -1.35, SIZES.elephantSign, { solid: true });
-      const e = { seg: i, z: i * SEG, offset: -dir * 1.7, dir, state: 'wait', t: 0, standT: 2.2 + r() * 1.5 };
-      this.elephants.push(e); S[i].elephants = (S[i].elephants || []); S[i].elephants.push(e);
+      const herd = 1 + Math.floor(r() * 3);                 // 1-3 elephants: an adult, sometimes with calves
+      for (let h = 0; h < herd; h++) {
+        const e = { seg: i + h * 3, z: (i + h * 3) * SEG, offset: -dir * (1.35 + h * 0.45), dir, state: 'wait', t: 0,
+          standT: 1.8 + r() * 1.2, scale: h ? 0.55 + r() * 0.15 : 1 };
+        this.elephants.push(e); S[e.seg].elephants = (S[e.seg].elephants || []); S[e.seg].elephants.push(e);
+      }
     }
     // helmet pick-ups lying on the road
     this.helmets = [];
@@ -160,8 +164,8 @@ export class Race {
       if (i % sc.treesEvery === 4) add(i, `munnar/eucalyptus${1 + Math.floor(r() * 2)}`, side() * (2.1 + r() * 2.0), SIZES.eucalyptus * (0.8 + r() * 0.4), { flip: r() < 0.5 });
       if (i % sc.rocksEvery === 17) add(i, 'munnar/rocks', side() * (1.6 + r() * 0.6), SIZES.rocks * (0.8 + r() * 0.6), { solid: true, flip: r() < 0.5 });
       // chevron boards on the outside of every sharp bend (arrows point into the turn)
-      if (Math.abs(cv) >= 3 && i % 7 === 0) add(i, 'props/chevron', (cv > 0 ? -1 : 1) * 1.3, SIZES['props/chevron'], { solid: true, flip: cv > 0 });
-      if (sc.shopsEvery && i % sc.shopsEvery === 0) add(i, `props/shop_teastall_${i % 2 ? 'L' : 'R'}`, (i % 2 ? -1 : 1) * 1.6, SIZES.shop, { solid: true });
+      if (Math.abs(cv) >= 3 && i % 7 === 0 && !(c.checkpost && Math.abs(i - (N - c.checkpost)) < 70)) add(i, 'props/chevron', (cv > 0 ? -1 : 1) * 1.3, SIZES['props/chevron'], { solid: true, flip: cv > 0 });
+      if (sc.shopsEvery && i % sc.shopsEvery === 0) add(i, 'props/shop_teastall', (i % 2 ? -1 : 1) * 1.6, SIZES.shop, { solid: true });
       if (sc.polesEvery && i % sc.polesEvery === 11) add(i, 'props/ksebpole', -1.28, SIZES['props/ksebpole'], { solid: true });
     }
   }
@@ -384,11 +388,11 @@ export class Race {
     const pz = this.position + PLAYER_Z, pi = Math.floor(pz / SEG);
     for (const e of this.elephants) {
       e.t += dt;
-      if (e.state === 'wait' && e.z - pz < 75 * SEG) { e.state = 'walk'; e.t = 0; this.emit('elephantAhead'); }
+      if (e.state === 'wait' && e.z - pz < 170 * SEG) { e.state = 'walk'; e.t = 0; if (e.scale === 1) this.emit('elephantAhead'); }
       if (e.state === 'walk') {
-        e.offset += e.dir * 0.22 * dt;
+        e.offset += e.dir * 0.42 * dt;                     // crossing the road at a steady walk
         if (!e.stood && Math.abs(e.offset) < 0.12) { e.state = 'stand'; e.t = 0; e.stood = true; }
-        if (Math.abs(e.offset) > 1.8) e.state = 'gone';
+        if (Math.sign(e.offset) === e.dir && Math.abs(e.offset) > 1.6) e.state = 'gone';
       } else if (e.state === 'stand' && e.t > e.standT) { e.state = 'walk'; e.t = 0; }
       else if (e.state === 'charge') {
         // runs at the rider; the camera shakes; then it is over
@@ -406,7 +410,7 @@ export class Race {
         e.seg = si; const b = this.track.segments[si]; (b.elephants = b.elephants || []).push(e);
       }
       // riding into an elephant: it does not move, you do
-      if ((e.state === 'walk' || e.state === 'stand') && si === pi && overlap(this.playerX, W_RIDER, e.offset, e.state === 'walk' ? 0.5 : 0.3)) {
+      if ((e.state === 'walk' || e.state === 'stand') && si === pi && overlap(this.playerX, W_RIDER, e.offset, (e.state === 'walk' ? 0.5 : 0.3) * (e.scale || 1))) {
         this.speed = 0; this.position -= SEG * 3; this.shake = 0.4; sfx.bump();
         if (!e.bumped) { e.bumped = true; this.emit('elephantBump'); }
       }
@@ -490,7 +494,7 @@ export class Race {
         const u = lerp(s.p1.screen.scale, s.p2.screen.scale, pc) * W / 2;
         const sx = lerp(s.p1.screen.x, s.p2.screen.x, pc) + u * e.offset * ROAD_W;
         const key = e.state === 'charge' ? 'munnar/elephant_charge' : e.state === 'stand' ? 'munnar/elephant_front' : `munnar/elephant_walk${Math.floor(e.t * 3) % 4}`;
-        this.spr(key, sx, sy, SIZES.elephant * UNITS_PER_M * u, z++, { flip: e.state === 'walk' && e.dir < 0, clip: s.clip, alpha: s.fogA });
+        this.spr(key, sx, sy, SIZES.elephant * (e.scale || 1) * UNITS_PER_M * u, z++, { flip: e.state === 'walk' && e.dir < 0, clip: s.clip, alpha: s.fogA });
       }
       for (const car of s.cars) {
         const pc = (car.z % SEG) / SEG, sy = lerp(s.p1.screen.y, s.p2.screen.y, pc);

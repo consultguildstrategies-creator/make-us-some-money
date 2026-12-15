@@ -14,16 +14,18 @@ ok('stage 3 card is playable', await p.evaluate(() => [...document.querySelector
 const go = (f) => p.evaluate((f) => { const M = window.__MUSM, r = M.state.race; for (const k in M.keys) M.keys[k] = false; eval(f); }, f);
 await p.evaluate(() => window.__MUSM.start('munnar', 'bike')); await p.waitForTimeout(2800);
 await p.screenshot({ path: `${OUT}/mun_start.png` });
-ok('3 elephants, checkpost, cameras', await p.evaluate(() => { const r = window.__MUSM.state.race; return r.elephants.length === 3 && r.police.some((x) => x.checkpost) && r.cameras.length === 5; }));
+ok('7+ elephants (herds), checkpost, cameras', await p.evaluate(() => { const r = window.__MUSM.state.race; return r.elephants.length >= 7 && r.police.some((x) => x.checkpost) && r.cameras.length === 5; }), await p.evaluate(() => window.__MUSM.state.race.elephants.length + ' elephants'));
 // hairpin view
 await go(`const i = r.track.segments.findIndex((s, k) => k > 300 && Math.abs(s.curve) >= 7); r.position = (i - 40) * 200; r.speed = 0; r.playerX = 0;`);
 await p.waitForTimeout(400); await p.screenshot({ path: `${OUT}/mun_hairpin.png` });
 // elephant crossing: ride up to it and wait
-await go(`const e = r.elephants[0]; r.position = e.z - 1300 - 70 * 200; r.speed = 0; r.playerX = 0.3;`);
-await p.waitForTimeout(500);
-await go(`const e = r.elephants[0]; r.position = e.z - 1300 - 45 * 200;`);
-await p.waitForTimeout(3500); await p.screenshot({ path: `${OUT}/mun_elephant.png` });
-ok('elephant walks/stands on the road', await p.evaluate(() => ['walk', 'stand'].includes(window.__MUSM.state.race.elephants[0].state)));
+await go(`const e = r.elephants[0]; r.position = e.z - 1300 - 160 * 200; r.speed = 0; r.playerX = 0.3;`);
+await p.waitForTimeout(600);
+ok('warning: elephant ahead, don\'t horn', await p.isVisible('#elewarn.on'));
+await go(`const e = r.elephants[0]; r.position = e.z - 1300 - 40 * 200;`);
+for (let k = 0; k < 40; k++) { if (await p.evaluate(() => Math.abs(window.__MUSM.state.race.elephants[0].offset) < 0.35)) break; await p.waitForTimeout(250); }
+await p.screenshot({ path: `${OUT}/mun_elephant.png` });
+ok('elephant is out on the road, crossing', await p.evaluate(() => { const e = window.__MUSM.state.race.elephants[0]; return ['walk', 'stand'].includes(e.state) && Math.abs(e.offset) < 0.5; }));
 // honk -> charge -> game over
 await p.evaluate(() => { window.__MUSM.keys.horn = true; }); await p.waitForTimeout(150);
 await p.evaluate(() => { window.__MUSM.keys.horn = false; }); await p.waitForTimeout(700);
@@ -37,7 +39,7 @@ await p.evaluate(() => { window.__MUSM.keys.horn = true; }); await p.waitForTime
 await p.waitForTimeout(500);
 ok('horn far from elephants is harmless', await p.evaluate(() => !window.__MUSM.state.race.finished));
 // checkpost view
-await go(`const po = r.police.find((x) => x.checkpost); r.position = (po.index - 30) * 200 - 1300; r.speed = 0; r.playerX = 0;`);
+await go(`const po = r.police.find((x) => x.checkpost); r.position = (po.index - 22) * 200 - 1300; r.speed = 0; r.playerX = 0.3;`);
 await p.waitForTimeout(400); await p.screenshot({ path: `${OUT}/mun_checkpost.png` });
 // full ride with a simple bot (brakes into hairpins, never honks)
 await p.evaluate(() => window.__MUSM.start('munnar', 'scooter')); await p.waitForTimeout(2800);

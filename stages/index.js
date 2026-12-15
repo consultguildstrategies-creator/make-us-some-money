@@ -44,7 +44,7 @@ export const STAGES = [
       [25, 80, 25, -2, -6], [12, 34, 12, -6.5, 3], [30, 120, 30, 0, -12]],
     scenery: { kind: 'ghat', teaEvery: 3, treesEvery: 11, rocksEvery: 45, shopsEvery: 160, polesEvery: 40, busStops: 1, billboardsEvery: 520 },
     traffic: 26, peds: { crossing: 8, roadside: 70, reporters: 16 },
-    aiCameras: 5, police: 2, helmets: 10, checkpost: 300, elephants: 3,
+    aiCameras: 5, police: 2, helmets: 10, checkpost: 300, elephants: 7,
     rivals: ['rahul', 'dev', 'mathew'],
   },
 ];

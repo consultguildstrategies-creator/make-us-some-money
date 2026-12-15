@@ -169,6 +169,8 @@ let hudT = 0;
 function hud(r) {
   const now = performance.now(); if (now - hudT < 80) return; hudT = now;
   $('#hud-pos').textContent = `${r.rank()}/4`;
+  const ele = r.elephants && r.elephants.length && !r.elephantAttack && r.activeElephant(190);
+  $('#elewarn').classList.toggle('on', !!ele); $('#k-horn').classList.toggle('nohorn', !!ele);
   $('#hud-speed').textContent = r.kmh;
   $('#hud-km').textContent = r.kmDone.toFixed(2);
   $('#hud-challan').textContent = r.challan ? '−' + rupees(r.challan) : '₹0';

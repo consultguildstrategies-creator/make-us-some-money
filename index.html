@@ -118,6 +118,12 @@
     #safety { font-size: 13px; }
     #result button, #result .btn { padding: 8px 16px; }
   }
+  #elewarn { position: absolute; left: 50%; top: 18%; transform: translateX(-50%); background: #d7263d; color: #fff; font-weight: 900;
+    padding: 8px 18px; border-radius: 12px; border: 3px solid #fff; font-size: clamp(14px, 2.6vw, 22px); display: none; animation: blink .7s steps(2) infinite; }
+  #elewarn.on { display: block; }
+  @keyframes blink { 50% { opacity: .35; } }
+  #k-horn.nohorn { background: rgba(215,38,61,.75); border-color: #fff; }
+  #k-horn.nohorn::after { content: ' 🚫'; }
 </style>
 </head>
 <body>
@@ -170,6 +176,7 @@
   <div id="helm">⛑️ Helmet on · <span>10</span>s</div>
   <div id="topbtns"><button id="btn-pause">❚❚</button><button id="btn-mute">🔊</button></div>
   <div id="toast"></div>
+  <div id="elewarn">🐘 ELEPHANT AHEAD · DON'T HORN!</div>
 </div>
 <div id="count"></div>
 <div id="stampbox"></div>
