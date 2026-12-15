@@ -1,7 +1,8 @@
 // Pseudo-3D road: segment list built from eased pieces (after Jake Gordon's "Javascript Racer").
 export const SEG = 200;          // length of one road slice (world units)
 export const ROAD_W = 2000;      // half-width of the road; lateral offset -1..+1 spans the tarmac
-export const UNITS_PER_M = 400;  // 1 metre = 400 units (road is 10 m wide)
+export const UNITS_PER_M = 400;
+export const HORIZON = 0.4;      // horizon height as a fraction of the screen (lower = see more road ahead)  // 1 metre = 400 units (road is 10 m wide)
 
 const ease = {
   in: (a, b, p) => a + (b - a) * p * p,
@@ -43,7 +44,7 @@ export function project(p, camX, camY, camZ, camDepth, w, h) {
   p.camera.z = (p.world.z || 0) - camZ;
   p.screen.scale = camDepth / p.camera.z;
   p.screen.x = Math.round(w / 2 + p.screen.scale * p.camera.x * w / 2);
-  p.screen.y = Math.round(h / 2 - p.screen.scale * p.camera.y * h / 2);
+  p.screen.y = Math.round(h * HORIZON - p.screen.scale * p.camera.y * h / 2);
   p.screen.w = Math.round(p.screen.scale * ROAD_W * w / 2);
 }
 

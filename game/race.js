@@ -1,14 +1,14 @@
 // One race: builds the stage, runs physics in fixed steps, renders road + sprites with PixiJS.
 import { Container, Graphics, Sprite, Texture, Rectangle } from 'pixi.js';
-import { Track, SEG, ROAD_W, UNITS_PER_M, project, rng } from '../engine/track.js';
+import { Track, SEG, ROAD_W, UNITS_PER_M, HORIZON, project, rng } from '../engine/track.js';
 import { keys } from '../engine/input.js';
 import { setEngine, sfx } from '../engine/audio.js';
 import { SIZES, SHOPS, PEOPLE, CARS } from '../stages/index.js';
 import { FINE, LADDER, makeEntry, vehicleName, RIVAL_CAUGHT } from './fines.js';
 
-const FOV = 100, CAM_H = 1050, DRAW = 260, CENTRIFUGAL = 0.3;
+const FOV = 100, CAM_H = 1750, DRAW = 260, CENTRIFUGAL = 0.3;
 const CAM_DEPTH = 1 / Math.tan((FOV / 2) * Math.PI / 180);
-const PLAYER_Z = CAM_H * CAM_DEPTH;
+const PLAYER_Z = CAM_H * CAM_DEPTH * 1.1;   // rider sits a little further ahead of the camera: smaller, and the road ahead stays visible
 const VEHICLES = {
   scooter: { label: 'Scooter', top: 78, maxSpeed: SEG * 55, accel: 1 / 4.5, brake: 1 / 1.4, grip: 1.15, frames: 'player_scooter' },
   bike: { label: 'Bike', top: 98, maxSpeed: SEG * 66, accel: 1 / 5.5, brake: 1 / 1.7, grip: 0.95, frames: 'player_bike' },
@@ -52,11 +52,19 @@ export class Race {
     for (let i = 30; i < N + DRAW; i++) {
       if (i % c.scenery.shopsEvery === 0) {
         const side = r() < 0.5 ? -1 : 1, kind = SHOPS[Math.floor(r() * SHOPS.length)];
-        add(i, `props/shop_${kind}_${side < 0 ? 'L' : 'R'}`, side * (1.75 + r() * 0.3), SIZES.shop, { solid: true });
+        add(i, `props/shop_${kind}_${side < 0 ? 'L' : 'R'}`, side * (1.55 + r() * 0.2), SIZES.shop, { solid: true });
       }
       if (i % c.scenery.palmsEvery === 3) add(i, 'props/palm', (r() < 0.5 ? -1 : 1) * (2.3 + r() * 1.2), SIZES['props/palm'] * (0.85 + r() * 0.3), { flip: r() < 0.5 });
       if (i % c.scenery.polesEvery === 11) add(i, 'props/ksebpole', -1.28, SIZES['props/ksebpole'], { solid: true });
       if (i % c.scenery.lampsEvery === 6) add(i, 'props/streetlamp', 1.25, SIZES['props/streetlamp'], { flip: true, solid: true });
+    }
+    // Rent24 billboards, alternating sides, set back behind the footpath
+    this.billboards = [];
+    const ADS = ['taxi', 'laptop', 'scooter', 'web'];
+    for (let i = 120, k = 0; i < N; i += c.scenery.billboardsEvery || 330, k++) {
+      const side = k % 2 ? -1 : 1;
+      add(i, `props/billboard_${ADS[k % ADS.length]}_${side < 0 ? 'L' : 'R'}`, side * 2.25, SIZES.billboard, { solid: true });
+      this.billboards.push(i);
     }
     for (let k = 0; k < c.scenery.busStops; k++) add(Math.floor(200 + r() * (N - 400)), 'props/busstop', -1.45, SIZES['props/busstop'], { solid: true });
 
@@ -81,6 +89,13 @@ export class Race {
       const h = { key: 'props/helmet_pickup', offset: -0.6 + r() * 1.2, h: SIZES['props/helmet_pickup'], pickup: true, taken: false };
       S[i].sprites.push(h); this.helmets.push({ index: i, h });
     }
+    // and one shortly before every second AI camera: grab it, or hide behind traffic
+    this.cameras.forEach((cam, k) => {
+      if (k % 2) return;
+      const i = cam.index - 45 - Math.floor(r() * 20);
+      const h = { key: 'props/helmet_pickup', offset: -0.55 + r() * 0.8, h: SIZES['props/helmet_pickup'], pickup: true, taken: false };
+      S[i].sprites.push(h); this.helmets.push({ index: i, h });
+    });
     // start / finish banners are drawn as road decals (see renderSegment)
 
     // pedestrians: roadside walkers/idlers, phone reporters, and crossers that step out as you approach
@@ -114,8 +129,8 @@ export class Race {
       this.cars.push({ z: (cam.index - 70) * SEG, offset: 0.5, key, h: auto ? SIZES['traffic/autorickshaw'] : SIZES.car,
         w: auto ? W_AUTO : W_CAR, speed: 0, wake: this.veh.maxSpeed * 0.42, shield: true });
     }
-    this.rivals = c.rivals.map((id, k) => ({ id, name: RIVALS[id].name, rival: true, z: PLAYER_Z + 300 + k * 260,
-      offset: [-0.55, 0.05, 0.55][k], key: `riders/${id}`, h: SIZES.rider, w: W_RIDER, speed: 0, lean: 'c',
+    this.rivals = c.rivals.map((id, k) => ({ id, name: RIVALS[id].name, rival: true, z: PLAYER_Z + 500 + k * 320,
+      offset: [-0.66, 0.66, 0.4][k], key: `riders/${id}`, h: SIZES.rider, w: W_RIDER, speed: 0, lean: 'c',
       pace: RIVALS[id].pace, finished: false }));
     for (const car of [...this.cars, ...this.rivals]) { car.seg = t.find(car.z); car.seg.cars.push(car); }
   }
@@ -392,11 +407,12 @@ export class Race {
     const pscale = CAM_DEPTH / PLAYER_Z, pu = pscale * W / 2;
     const camY = lerp(pseg.p1.camera.y, pseg.p2.camera.y, pp);
     const bounce = this.speed > 0 ? Math.sin(this.time * 30) * 1.2 * (this.speed / this.veh.maxSpeed) : 0;
-    const py = H / 2 - pscale * camY * H / 2 + bounce;
+    const py = H * HORIZON - pscale * camY * H / 2 + bounce;
     const lean = this.steer < -0.6 ? 'l2' : this.steer < -0.2 ? 'l1' : this.steer > 0.6 ? 'r2' : this.steer > 0.2 ? 'r1' : 'c';
     const key = `riders/${this.veh.frames}${this.helmetT > 0 && (this.helmetT > 2 || Math.floor(this.time * 8) % 2) ? '_helmet' : ''}_${lean}`, f = this.frames[key];
     this.playerSprite.texture = this.tex[key]; this.playerSprite.anchor.set(f.anchor.x, f.anchor.y);
-    const ph = SIZES.rider * UNITS_PER_M * pu * 0.8;   // drawn a touch smaller than true scale so the road ahead stays visible this.playerSprite.scale.set(ph / this.tex[key].height);
+    const ph = SIZES.rider * UNITS_PER_M * pu;            // true scale at the rider's distance
+    this.playerSprite.scale.set(ph / this.tex[key].height);
     this.playerSprite.position.set(W / 2, py);
 
     this.fx.clear();
@@ -427,10 +443,10 @@ export class Race {
     if (this._bgW !== W || this._bgH !== H) {
       this._bgW = W; this._bgH = H; const g = this.sky; g.clear();
       const bands = 24;
-      for (let i = 0; i < bands; i++) g.rect(0, (H * 0.62 * i) / bands, W, H * 0.62 / bands + 1).fill(mix(P.skyTop, P.skyBottom, i / (bands - 1)));
-      g.rect(0, H * 0.6, W, H * 0.4).fill(P.grass[0]);
+      for (let i = 0; i < bands; i++) g.rect(0, (H * (HORIZON + 0.12) * i) / bands, W, H * (HORIZON + 0.12) / bands + 1).fill(mix(P.skyTop, P.skyBottom, i / (bands - 1)));
+      g.rect(0, H * (HORIZON + 0.1), W, H).fill(P.grass[0]);
       const h = this.hills; h.clear();
-      for (const [col, amp, base, f1, f2, ph] of [[P.hills2, 0.10, 0.52, 3, 7, 1.3], [P.hills, 0.07, 0.56, 5, 11, 0.2]]) {
+      for (const [col, amp, base, f1, f2, ph] of [[P.hills2, 0.10, HORIZON + 0.02, 3, 7, 1.3], [P.hills, 0.07, HORIZON + 0.06, 5, 11, 0.2]]) {
         h.moveTo(0, H);
         for (let i = 0; i <= 3 * W; i += 12) {
           const u = i / (3 * W) * Math.PI * 2;

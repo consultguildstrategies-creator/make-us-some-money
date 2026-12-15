@@ -199,7 +199,9 @@ function reportHtml(r) {
   return `<h3>CRIME REPORT · Stage ${state.stage.n}, ${esc(state.stage.name)}</h3>` + r.report.map((x) => `
     <article><header><b>Entry #${x.n}</b><span>${esc(x.time)} · ${esc(x.place)}</span><em>−₹${x.fine}</em></header>
     <p><i>Captured by:</i> ${esc(x.by)}</p><p><i>Offence:</i> ${esc(x.offence)}</p>
-    <p><i>Rider's statement:</i> “${esc(x.statement)}”</p><p><i>Remark:</i> ${esc(x.remark)}</p>
+    <p class="said"><i>${x.source === 'camera' ? 'Camera says' : x.source === 'police' ? 'Officer says' : 'Witness says'}:</i> <b>“${esc(x.quote)}”</b></p>
+    <p class="said"><i>Rider's statement:</i> <b>“${esc(x.statement)}”</b></p><p><i>Remark:</i> ${esc(x.remark)}</p>
+    <p><i>Outcome:</i> ${esc(x.outcome)}</p>
     <p class="st">${esc(x.status)}</p></article>`).join('');
 }
 

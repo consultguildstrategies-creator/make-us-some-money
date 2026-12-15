@@ -60,6 +60,56 @@ const REMARKS = {
   ],
 };
 
+// What the camera / officer / witness actually said (shown in bold in the case file)
+const QUOTES = {
+  camera: [
+    'Beep. Face detected. Helmet not detected. Wallet detected.',
+    'Smile! Oh, you already were.',
+    'I have 4K, night vision and zero mercy.',
+    'Nice hair. ₹500, please.',
+    'I never blink. Unlike you at that junction.',
+    'Your selfie has been forwarded to the Motor Vehicles Department.',
+    'Wind in your hair, money out of your pocket.',
+  ],
+  police: [
+    'One more photo, please. The first one is blurred because you were laughing.',
+    'I was having my tea. You ruined my tea.',
+    'This month I have a target. Thank you for your contribution.',
+    'Stop! Stop! ...Okay, don\'t stop. I have the photo.',
+    'Helmet is not a cap, sir. It goes on the head.',
+    'Nice hairstyle. My wife will like this photo.',
+  ],
+  ped: [
+    'I saw your hair from two junctions away.',
+    'I was going to buy a lottery ticket. Now I AM the lottery.',
+    'My knee is fine. My WhatsApp group will not be.',
+    'You hit me AND no helmet? Double complaint.',
+    'Even my grandmother wears a helmet. On her scooty. At 82.',
+    'I taught your father. I\'m calling your mother.',
+    'I have filed a complaint. Also, nice scooter.',
+  ],
+};
+
+const OFFENCES = {
+  camera: ['Riding without helmet. Hair fully exposed to the public.', 'Riding without helmet. Posing for the camera (unintentionally).',
+    'Riding without helmet. Forehead caught in high definition.'],
+  police: ['Riding without helmet in front of a police officer. Bold.', 'Riding without helmet. Slowly. Right next to the police.',
+    'Riding without helmet. Waved at the officer. Officer waved back with a challan.'],
+  ped: ['Riding without helmet. Also, hitting a pedestrian.', 'Hitting a pedestrian. With no helmet. On a rented scooter. In broad daylight.',
+    'Pedestrian contact without helmet. Pedestrian had better protection (an umbrella).'],
+};
+
+const OUTCOMES = [
+  'Challan sent. Hair remains free.',
+  'Fine added. Mother informed.',
+  'Case closed. Hairstyle under review.',
+  'Photo framed at the RTO office as "Rider of the Month".',
+  '₹500 deducted. Ego deducted separately.',
+  "Entry added to your permanent record and your aunt's gossip.",
+  'Officer recommends a helmet. Officer is also laughing.',
+  'Evidence shared with 14 family WhatsApp groups.',
+];
+
 export const RIVAL_CAUGHT = {
   rahul: ['Reel Rahul got caught. He asked the camera to like and subscribe.', 'Reel Rahul caught on camera. He is calling it a collab.'],
   dev: ['10-Minute Dev got caught. Delivery still on time.', '10-Minute Dev caught. He charged the camera a delivery fee.'],
@@ -79,6 +129,13 @@ export const PLACES = {
 };
 
 const pick = (a, r = Math.random) => a[Math.floor(r() * a.length)];
+// no-repeat picker per race: every list is used up before any line comes back
+let bag = new Map();
+function fresh(list) {
+  let left = bag.get(list);
+  if (!left || !left.length) { left = [...list]; bag.set(list, left); }
+  return left.splice(Math.floor(Math.random() * left.length), 1)[0];
+}
 
 export function vehicleName(key) {
   if (key.includes('auto')) return 'autorickshaw';
@@ -90,10 +147,11 @@ export function makeEntry(n, source, info, stageId, time) {
   const mm = Math.floor(time / 60), ss = Math.floor(time % 60).toString().padStart(2, '0');
   const by = source === 'camera' ? `AI Camera #${info.cam || n}` : source === 'police' ? 'Traffic Police (phone camera, 48 MP)'
     : `${WITNESS[info.who] || 'A pedestrian'} (after being hit)`;
+  if (n === 1) bag = new Map();
   return {
     n, source, time: `${mm}:${ss}`, place: pick(PLACES[stageId] || ['Somewhere in Kerala']), by,
-    offence: source === 'ped' ? 'Riding without helmet. Also, hitting a pedestrian.' : 'Riding without helmet.',
-    statement: pick(EXCUSES), remark: pick(REMARKS[source]), fine: FINE, status: DL_LINE,
+    offence: fresh(OFFENCES[source]), quote: fresh(QUOTES[source]),
+    statement: fresh(EXCUSES), remark: fresh(REMARKS[source]), outcome: fresh(OUTCOMES), fine: FINE, status: DL_LINE,
   };
 }
 

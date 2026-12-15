@@ -347,3 +347,48 @@ def metro_pillar():
     box((0, 0, 8.4), (3.2, 2.0, 0.9), conc2, root, 0.08)                    # pier cap
     box((0, 0, 9.3), (10.0, 4.0, 0.9), conc, root, 0.05)                    # viaduct slice
     return root
+
+# ---------------------------------------------------------------- Rent24 billboard
+ADS = {
+    "taxi":   ("RENT24 TAXI", "Need a ride? We drive.\nYou keep your hair."),
+    "laptop": ("LAPTOP RENTAL", "Work from anywhere.\nEven from a traffic block."),
+    "scooter": ("SCOOTER & BIKE RENTAL", "Helmet included.\nSeriously, wear it."),
+    "web":    ("rent24now.com", "Rent it. Ride it.\nWear the helmet."),
+}
+
+def image_plane(path, loc, height, parent=None, rot=(math.pi/2, 0, 0)):
+    img = D.images.load(path, check_existing=True)
+    w = height * img.size[0] / img.size[1]
+    bpy.ops.mesh.primitive_plane_add(size=1, location=loc, rotation=rot); o = bpy.context.object
+    o.scale = (w, height, 1); bpy.ops.object.transform_apply(scale=True)
+    m = D.materials.new("Img_" + os.path.basename(path)); m.use_nodes = True; nt = m.node_tree
+    b = nt.nodes['Principled BSDF']; t = nt.nodes.new('ShaderNodeTexImage'); t.image = img
+    nt.links.new(t.outputs['Color'], b.inputs['Base Color']); nt.links.new(t.outputs['Alpha'], b.inputs['Alpha'])
+    b.inputs['Roughness'].default_value = 0.6
+    o.data.materials.append(m)
+    if parent: o.parent = parent
+    nofs(o); return o
+
+def billboard(ad, logo):
+    """6 x 3 m roadside hoarding on two steel legs; front faces -Y. No prices anywhere."""
+    head, tag = ADS[ad]
+    root = empty("Billboard")
+    steel = mat("Bb_Steel", "5E6368", 0.4, 0.7); panel = mat("Bb_Panel", "FBF7EC", 0.55); frame = mat("Bb_Frame", "2A2C30", 0.4, 0.5)
+    yel = mat("Bb_Yellow", "FFC60D", 0.5); ink = mat("Ink", "111111", 0.6); conc = mat("Ac_Conc", "8E8A84", 0.9)
+    lamp = mat("Bb_Lamp", "FFF4C8", 0.3, emit="FFF4C8", es=2)
+    for x in (-1.6, 1.6):
+        box((x, 0.25, 1.6), (0.28, 0.28, 3.2), steel, root, 0.02)           # legs
+        box((x, 0.25, 0.12), (0.7, 0.7, 0.24), conc, root, 0.02)
+    box((0, 0.12, 4.5), (6.3, 0.18, 3.3), frame, root, 0.03)              # frame/back
+    box((0, 0.0, 4.5), (6.0, 0.06, 3.0), panel, root, 0.01)               # face
+    box((0, -0.035, 3.12), (6.0, 0.02, 0.24), yel, root, 0.005)           # yellow foot band
+    box((0, 0.6, 2.95), (6.0, 0.9, 0.08), steel, root, 0.01)              # catwalk
+    for x in (-2.0, 0.0, 2.0):
+        rod((x, 0.2, 6.15), (x, -0.55, 6.35), 0.03, steel, root)
+        box((x, -0.6, 6.3), (0.4, 0.2, 0.1), lamp, root, 0.02)
+    image_plane(logo, (-2.05, -0.04, 4.55), 2.2, root)
+    big = 0.72 if len(head) < 14 else 0.5
+    text(head, (0.85, -0.045, 5.25), big, ink, root)
+    text(tag, (0.85, -0.045, 4.05), 0.46, ink, root)
+    text("rent24now.com", (2.0, -0.045, 3.12), 0.2, ink, root)
+    return root

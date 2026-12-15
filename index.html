@@ -96,6 +96,9 @@
   #rotate .phone { font-size: 64px; animation: turn 1.6s ease-in-out infinite; }
   @keyframes turn { 0%, 30% { transform: rotate(0); } 60%, 100% { transform: rotate(-90deg); } }
   @media (orientation: portrait) and (pointer: coarse) { #rotate { display: flex; } }
+  .partners { display: flex; align-items: center; gap: 18px; margin-top: 6px; } .partners img { height: 56px; } .partners span { font-size: 22px; opacity: .7; }
+  .credit { font-size: 11px; opacity: .6; margin-top: 2px; }
+  .report .said b { color: #111; font-weight: 800; }
 </style>
 </head>
 <body>
@@ -107,7 +110,8 @@
   <div class="sub">with love, Keralam AI Camera</div>
   <div class="stamp">NO HELMET · ₹500 PER SMILE</div>
   <button id="btn-play">Ride</button>
-  <div class="foot">A Rent24 waiting-room game · rent24now.com</div>
+  <div class="partners"><img src="assets/brand_rent24.webp" alt="Rent24"><span>×</span><img src="assets/brand_nm.webp" alt="Nomadic Mirage"></div>
+  <div class="foot">A game developed in partnership between <b>Rent24</b> and <b>Nomadic Mirage</b> · rent24now.com</div>
 </section>
 
 <section class="screen" id="pick">
@@ -130,6 +134,7 @@
   <div id="safety"></div>
   <div class="row"><button id="btn-again">Ride again</button><button class="ghost" id="btn-menu">Stages</button>
     <a class="btn back-booking" href="https://rent24now.com/" rel="noopener">Back to my booking</a></div>
+  <div class="credit">Developed in partnership by Rent24 × Nomadic Mirage</div>
 </section>
 
 <section class="screen" id="paused"><h1>Paused</h1>

@@ -22,11 +22,26 @@ RIDERS = {
     "mathew":         (scooter, "9AA0A6", "Ppl_Elder",     {}, ("bald",)),
 }
 
-def rider_combo(key):
+def put_helmet(c, rig):
+    """Kit helmet on the rider's head (helmet pick-up frames)."""
+    from render_lib import bbox_of
+    h = kit_append("Props", "Prop_Helmet")
+    hl, hh = bbox_of(list(h.all_objects)); size = max(hh - hl)
+    piv = empty("helm"); piv.location = ((hl + hh) / 2)
+    bpy.context.view_layer.update()
+    for o in [o for o in bpy.context.scene.objects if o.name in h.all_objects and o.parent is None]:
+        o.parent = piv; o.matrix_parent_inverse = piv.matrix_world.inverted()
+    s = 0.34 / size; piv.scale = (s, s, s)
+    x0 = rig.data.bones[0].head_local.x
+    piv.location = (x0, 0.0, 1.80); piv.rotation_euler = (0, 0, math.pi)   # person rest space, facing -Y
+    bone_parent(piv, rig, "head")
+
+def rider_combo(key, helmet=False):
     fn, col, person, rec, extras = RIDERS[key]
     reset(samples=12)
     v = fn(col)
-    c, rig = seat_rider(person, v, windhair="bald" not in extras)
+    c, rig = seat_rider(person, v, windhair=("bald" not in extras) and not helmet)
+    if helmet: put_helmet(c, rig)
     if rec: recolor(c, rec)
     if "box" in extras:   # food-delivery box on the back seat
         bx = mat("Dlv_Box", "F28C28", 0.6); box((0, -0.62, 1.10), (0.46, 0.42, 0.44), bx, v, 0.03)
@@ -40,7 +55,14 @@ if want("riders"):
         v = rider_combo(key)
         for nm, lean in LEANS:
             v.rotation_euler = (0, math.radians(lean), math.radians(-lean*0.4))
-            shoot(path("riders", f"{key}_{nm}"), (0, 1, 0), (240, 300), elev=0.28, fill=2.2)
+            shoot(path("riders", f"{key}_{nm}"), (0, 1, 0), (300, 420), elev=0.28, fill=1.25)
+
+if want("helmet"):
+    for key in ("player_scooter", "player_bike"):
+        v = rider_combo(key, helmet=True)
+        for nm, lean in LEANS:
+            v.rotation_euler = (0, math.radians(lean), math.radians(-lean*0.4))
+            shoot(path("riders", f"{key}_helmet_{nm}"), (0, 1, 0), (300, 420), elev=0.28, fill=1.25)
 
 if want("traffic"):
     for coll in ("Veh_Car_White", "Veh_Car_Red", "Veh_Car_Silver", "Veh_AutoRickshaw"):
@@ -114,11 +136,11 @@ if want("props"):
         shoot(path("props", f"aicam_{side}"), (0, 1, 0), (240, 440), elev=0.10, fill=2.0)
     for coll, res in (("St_Palm", (260, 440)), ("St_KSEBPole", (160, 440)), ("St_StreetLamp", (160, 400)),
                       ("St_BusStop", (300, 260)), ("St_Cone", (90, 110))):
-        reset(samples=12); kit_append("StreetKit", coll)
+        reset(samples=12, sun=(8, -4, 0)); kit_append("StreetKit", coll)
         shoot(path("props", coll.replace("St_", "").lower()), (0, 1, 0), res, elev=0.10, fill=2.2)
     for coll in ("St_Shop_TeaStall", "St_Shop_Mobile", "St_Shop_Bakery", "St_Shop_Medicals", "St_Shop_Closed"):
         for side, rz, cd in (("L", math.pi/2, (-1.1, 1, 0)), ("R", -math.pi/2, (1.1, 1, 0))):
-            reset(samples=12); c = kit_append("StreetKit", coll)
+            reset(samples=12, sun=(8, -4, 0)); c = kit_append("StreetKit", coll)   # sun overhead: contact shadow stays under the shop
             # rotate the whole shop about its own centre so its front faces the road
             from render_lib import bbox_of
             lo, hi = bbox_of(list(c.all_objects)); ctr = (lo + hi) / 2
@@ -134,4 +156,10 @@ if want("props"):
     reset(samples=12); metro_pillar(); shoot(path("props", "metro_pillar"), (0, 1, 0), (300, 340), elev=0.05, fill=1.8)
     reset(samples=14); h = kit_append("Props", "Prop_Helmet")
     shoot(path("props", "helmet_pickup"), (0.5, 1, 0), (160, 140), elev=0.35, fill=2.0)
+if want("billboards"):
+    for ad in ADS:
+        for side, rz, cd in (("L", math.pi/2, (-1.1, 1, 0)), ("R", -math.pi/2, (1.1, 1, 0))):
+            reset(samples=14, sun=(10, -4, 0)); bb = billboard(ad, "/home/claude/art/rent24_black.png")
+            bb.rotation_euler = (0, 0, rz)
+            shoot(path("props", f"billboard_{ad}_{side}"), cd, (420, 330), elev=0.10, fill=1.9)
 print("DONE")

@@ -4,7 +4,7 @@
 export const SIZES = {
   'props/palm': 8.5, 'props/ksebpole': 9, 'props/streetlamp': 7, 'props/aicam_R': 6.6, 'props/aicam_L': 6.6,
   'props/busstop': 2.7, 'props/cone': 0.7, 'props/chevron': 1.3, 'props/metro_pillar': 10.5, 'props/tea_bushes': 1.4,
-  'props/helmet_pickup': 0.45, shop: 3.6,
+  'props/helmet_pickup': 0.45, shop: 3.6, billboard: 6.6,
   car: 1.55, 'traffic/autorickshaw': 1.85, 'traffic/police_jeep': 2.25, 'traffic/police_jeep_parked': 2.25,
   person: 1.72, officer: 1.85, rider: 1.72,
 };
@@ -24,9 +24,9 @@ export const STAGES = [
     track: [[20, 60, 20, 0, 0], [30, 80, 30, 2.5, 0], [25, 60, 25, 0, 4], [30, 90, 30, -3, 0], [20, 100, 20, 0, -4],
       [40, 80, 40, 4, 0], [25, 50, 25, -2, 6], [30, 120, 30, 0, -6], [30, 80, 30, -4, 0], [20, 60, 20, 2, 0],
       [30, 140, 30, 0, 3], [40, 100, 40, 3, -3], [30, 90, 30, -2.5, 0], [20, 200, 20, 0, 0]],
-    scenery: { shopsEvery: 9, palmsEvery: 7, polesEvery: 26, lampsEvery: 13, busStops: 6 },
+    scenery: { shopsEvery: 9, palmsEvery: 7, polesEvery: 26, lampsEvery: 13, busStops: 6, billboardsEvery: 330 },
     traffic: 50, peds: { crossing: 26, roadside: 140, reporters: 30 },
-    aiCameras: 9, police: 3,
+    aiCameras: 9, police: 3, helmets: 10,
     rivals: ['rahul', 'dev', 'mathew'],
   },
   { id: 'kochi', n: 2, name: 'Kochi · MG Road to Marine Drive', km: 5, built: false,
