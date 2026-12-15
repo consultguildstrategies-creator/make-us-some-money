@@ -1,5 +1,5 @@
 // Live-synthesised sound (Web Audio). No audio files.
-let ctx = null, eng = null, master = null;
+let ctx = null, eng = null, master = null, hornCurve = null;
 export let muted = false;
 
 export function unlockAudio() {
@@ -39,7 +39,29 @@ function tone(freq, dur, type = 'square', gain = 0.12, t0 = 0) {
 export const sfx = {
   bump: () => noise(0.25, 'lowpass', 300, 0.6),
   hit: () => { noise(0.35, 'bandpass', 900, 0.5); setTimeout(() => noise(0.15, 'lowpass', 160, 0.8), 250); },
-  horn: () => { tone(415, 0.35, 'sawtooth', 0.08); tone(440, 0.35, 'sawtooth', 0.08); },
+  // Air horn (option E): deep two-note KSRTC bus / lorry blast, same recipe as Patham Classum Gusthiyum
+  horn: () => {
+    if (!ctx || muted) return;
+    const t = ctx.currentTime;
+    if (!hornCurve) { hornCurve = new Float32Array(256); for (let i = 0; i < 256; i++) hornCurve[i] = Math.tanh((i / 128 - 1) * 3); }
+    [[233, 228, 0.12], [294, 288, 0.10]].forEach(([f0, f1, peak]) => {
+      const o = ctx.createOscillator(); o.type = 'sawtooth';
+      o.frequency.setValueAtTime(f0, t); o.frequency.exponentialRampToValueAtTime(f1, t + 0.7);
+      const ws = ctx.createWaveShaper(); ws.curve = hornCurve;
+      const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2200;
+      const g = ctx.createGain();
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(peak, t + 0.03);
+      g.gain.setValueAtTime(peak, t + 0.55); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.7);
+      o.connect(ws); ws.connect(lp); lp.connect(g); g.connect(master); o.start(t); o.stop(t + 0.72);
+    });
+    // air hiss
+    const len = ctx.sampleRate, buf = ctx.createBuffer(1, len, ctx.sampleRate), d = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+    const s = ctx.createBufferSource(); s.buffer = buf;
+    const bp = ctx.createBiquadFilter(); bp.type = 'bandpass'; bp.frequency.value = 1800; bp.Q.value = 1.2;
+    const ng = ctx.createGain(); ng.gain.setValueAtTime(0.05, t); ng.gain.exponentialRampToValueAtTime(0.001, t + 0.7);
+    s.connect(bp); bp.connect(ng); ng.connect(master); s.start(t); s.stop(t + 0.72);
+  },
   beep: (hi) => tone(hi ? 880 : 440, 0.18, 'square', 0.1),
   shutter: () => { noise(0.05, 'highpass', 3000, 0.5); setTimeout(() => noise(0.06, 'highpass', 2500, 0.4), 90); },
   trumpet: () => {                                   // angry elephant: rising brassy blare

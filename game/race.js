@@ -15,7 +15,9 @@ const VEHICLES = {
 };
 const RIVALS = { rahul: { name: 'Reel Rahul', pace: 0.9 }, dev: { name: '10-Minute Dev', pace: 0.86 }, mathew: { name: 'Uncle Mathew', pace: 0.8 } };
 const LEAN = ['l2', 'l1', 'c', 'r1', 'r2'];
-const W_RIDER = 0.16, W_CAR = 0.36, W_AUTO = 0.3, W_PED = 0.1;
+// Collision half-widths in road units (1 = half the road). Measured from the sprites themselves in the
+// constructor, so what you hit is exactly what you see (the old fixed values were 2-3x wider than the art).
+let W_RIDER = 0.06, W_CAR = 0.14, W_AUTO = 0.125, W_PED = 0.06, W_ELE_SIDE = 0.45, W_ELE_FRONT = 0.2;
 const POLICE_LOCK = 1.5, POLICE_ZONE = 36, HELMET_TIME = 10, SHIELD_SEGS = 9;
 
 export class Race {
@@ -29,6 +31,14 @@ export class Race {
     this.root.addChild(this.sky, this.hills, this.road, this.world, this.fx);
     this.pool = []; this.poolUsed = 0;
     this.playerSprite = new Sprite(); this.root.addChild(this.playerSprite);
+    const hw = (key, h) => this.halfWidth(key, h);
+    W_RIDER = hw(`riders/${this.veh.frames}_c`, SIZES.rider) * 0.95;
+    W_CAR = hw('traffic/car_white', SIZES.car) * 0.95;
+    W_AUTO = hw('traffic/autorickshaw', SIZES['traffic/autorickshaw']) * 0.95;
+    W_PED = hw('people/man_shirt_idle', SIZES.person) * 0.9;
+    if (this.frames['munnar/elephant_walk0']) {
+      W_ELE_SIDE = hw('munnar/elephant_walk0', SIZES.elephant) * 0.9; W_ELE_FRONT = hw('munnar/elephant_front', SIZES.elephant) * 0.9;
+    }
     this.build();
     this.position = 0; this.speed = 0; this.playerX = 0; this.steer = 0; this.skyOffset = 0;
     this.time = 0; this.running = false; this.finished = false; this.shake = 0; this.flash = 0;
@@ -213,7 +223,7 @@ export class Race {
     // vehicles in our segment (short cooldown so one contact = one bump)
     this.bumpCool = Math.max(0, (this.bumpCool || 0) - dt);
     for (const car of (this.bumpCool > 0 ? [] : seg.cars)) {
-      if (this.speed > car.speed && overlap(this.playerX, W_RIDER, car.offset, car.w * 0.85)) {
+      if (this.speed > car.speed && overlap(this.playerX, W_RIDER, car.offset, car.w)) {
         this.speed = car.speed * (car.rival ? 0.85 : 0.6); this.position = car.z - PLAYER_Z - 40;
         this.playerX += (this.playerX < car.offset ? -0.14 : 0.14); this.bumpCool = 0.7;
         this.shake = 0.25; sfx.bump(); this.emit(car.rival ? 'bumpRival' : 'bumpVehicle', { who: car.rival ? car.name : car.key }); break;
@@ -298,6 +308,12 @@ export class Race {
           this.emit('finish', { rank: this.finalRank, houseSold: true }); }
       }
     }
+  }
+
+  // half the visible (solid) width of a sprite, in road units, for a given world height in metres
+  halfWidth(key, hM) {
+    const f = this.frames[key]; if (!f) return 0.1;
+    return (hM * UNITS_PER_M * (f.frame.w / f.frame.h) * (f.solidW || 1)) / ROAD_W / 2;
   }
 
   spriteWidthOffset(sp) {
@@ -410,7 +426,7 @@ export class Race {
         e.seg = si; const b = this.track.segments[si]; (b.elephants = b.elephants || []).push(e);
       }
       // riding into an elephant: it does not move, you do
-      if ((e.state === 'walk' || e.state === 'stand') && si === pi && overlap(this.playerX, W_RIDER, e.offset, (e.state === 'walk' ? 0.5 : 0.3) * (e.scale || 1))) {
+      if ((e.state === 'walk' || e.state === 'stand') && si === pi && overlap(this.playerX, W_RIDER, e.offset, (e.state === 'walk' ? W_ELE_SIDE : W_ELE_FRONT) * (e.scale || 1))) {
         this.speed = 0; this.position -= SEG * 3; this.shake = 0.4; sfx.bump();
         if (!e.bumped) { e.bumped = true; this.emit('elephantBump'); }
       }
