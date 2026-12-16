@@ -7,7 +7,7 @@ export const SIZES = {
   'props/helmet_pickup': 0.45, shop: 3.6, billboard: 6.6,
   car: 1.55, 'traffic/autorickshaw': 1.85, 'traffic/police_jeep': 2.25, 'traffic/police_jeep_parked': 2.25,
   person: 1.72, officer: 1.85, rider: 1.72,
-  metroPillar: 11.5, marineSign: 4.6, fishingNet: 7.5,
+  metroPillar: 11.5, marineSign: 4.6, fishingNet: 7.5, 'kochi/tower1': 76, 'kochi/tower2': 52, 'kochi/tower3': 88,
   checkpost: 3.4, elephantSign: 3.4, eucalyptus: 11, rocks: 1.7, elephant: 3.1,
 };
 
@@ -28,7 +28,7 @@ export const STAGES = [
       [30, 140, 30, 0, 3], [40, 100, 40, 3, -3], [30, 90, 30, -2.5, 0], [20, 200, 20, 0, 0]],
     scenery: { shopsEvery: 9, palmsEvery: 7, polesEvery: 26, lampsEvery: 13, busStops: 6, billboardsEvery: 330 },
     traffic: 50, peds: { crossing: 26, roadside: 140, reporters: 30 },
-    aiCameras: 9, police: 3, helmets: 10,
+    aiCameras: 9, police: 3, helmets: 10, adPool: ['rent24'],
     rivals: ['rahul', 'dev', 'mathew'],
   },
   {
@@ -40,7 +40,7 @@ export const STAGES = [
     track: [[20, 80, 20, 0, 0], [30, 90, 30, 2, 0], [20, 70, 20, 0, 2], [30, 100, 30, -2.5, 0], [20, 120, 20, 0, -2],
       [40, 90, 40, 3, 0], [30, 140, 30, 0, 0], [30, 90, 30, -3, 0], [20, 160, 20, 0, 1], [30, 80, 30, 2, -1]],
     scenery: { kind: 'kochi', mgRoadFrac: 0.6, pillarEvery: 34, shopsEvery: 8, palmsEvery: 11, polesEvery: 30, lampsEvery: 15,
-      busStops: 4, billboardsEvery: 300 },
+      busStops: 4, billboardsEvery: 300, marineBoards: 3 },
     traffic: 46, peds: { crossing: 16, roadside: 100, reporters: 24 }, joggers: 34,
     aiCameras: 7, police: 2, helmets: 10, chases: [0.3, 0.72],
     rivals: ['rahul', 'dev', 'mathew'],
@@ -57,7 +57,7 @@ export const STAGES = [
       [25, 80, 25, -2, -6], [12, 34, 12, -6.5, 3], [30, 120, 30, 0, -12]],
     scenery: { kind: 'ghat', teaEvery: 3, treesEvery: 11, rocksEvery: 45, shopsEvery: 160, polesEvery: 40, busStops: 1, billboardsEvery: 520 },
     traffic: 26, peds: { crossing: 8, roadside: 70, reporters: 16 },
-    aiCameras: 5, police: 2, helmets: 10, checkpost: 300, elephants: 7,
+    aiCameras: 5, police: 2, helmets: 10, checkpost: 300, elephants: 7, adPool: ['rent24'],
     rivals: ['rahul', 'dev', 'mathew'],
   },
 ];

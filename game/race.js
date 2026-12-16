@@ -58,6 +58,12 @@ export class Race {
     this.track = t; const S = t.segments, N = this.finishIndex;
     const add = (i, key, offset, h, extra = {}) => S[Math.max(0, Math.min(S.length - 1, i))].sprites.push({ key, offset, h, ...extra });
 
+    // ads for hoardings and Metro pillar panels (public/ads, built by tools/make_ads.mjs)
+    const adList = this.hooks.ads || [];
+    const pool = (slot) => adList.filter((a) => a.slots.includes(slot) && (!c.adPool || c.adPool.some((p) => a.id.startsWith(p)))).map((a) => a.id);
+    const boardAds = pool('billboard'); this.pillarAds = pool('pillar');
+    const nextAd = (() => { let k = 0; return () => (boardAds.length ? `ads/${boardAds[k++ % boardAds.length]}_wide` : null); })();
+    this.nextBoardAd = nextAd;
     // scenery: town (shops, palms, poles, lamps) or ghat road (tea estates, eucalyptus, rocks, chevrons on bends)
     const kind = c.scenery.kind || 'town';
     if (kind === 'ghat') this.buildGhat(S, N, r, add);
@@ -74,10 +80,9 @@ export class Race {
     }
     // Rent24 billboards, alternating sides, set back behind the footpath
     this.billboards = [];
-    const ADS = ['taxi', 'laptop', 'scooter', 'web'];
     for (let i = 120, k = 0; i < N; i += c.scenery.billboardsEvery || 330, k++) {
       const side = (k % 2 && !S[i].waterL) ? -1 : 1;                 // never stand a billboard in the backwaters
-      add(i, `props/billboard_${ADS[k % ADS.length]}`, side * 2.25, SIZES.billboard, { solid: true });
+      add(i, 'props/billboard_blank', side * 2.25, SIZES.billboard, { solid: true, ad: nextAd() });
       this.billboards.push(i);
     }
     for (let k = 0; k < c.scenery.busStops; k++) add(Math.floor(200 + r() * (Math.min(N, townEnd) - 400)), 'props/busstop', -1.55, SIZES['props/busstop'], { solid: true });
@@ -188,7 +193,13 @@ export class Race {
     this.marineStart = split;
     for (let i = 60; i < split; i++) {
       S[i].median = true;
-      if (i % sc.pillarEvery === 0) add(i, 'kochi/metro_pillar', 0, SIZES.metroPillar, { solid: true, onRoad: true, hitW: 0.1 });
+      if (i % sc.pillarEvery === 0) {
+        const n = i / sc.pillarEvery, withAd = n % 2 === 0 && this.pillarAds.length;
+        add(i, withAd ? 'kochi/metro_pillar_ad' : 'kochi/metro_pillar', 0, SIZES.metroPillar,
+          { solid: true, onRoad: true, hitW: 0.1, ad: withAd ? `ads/${this.pillarAds[(n / 2) % this.pillarAds.length]}_tall` : undefined });
+      }
+      // MG Road skyline: high-rises behind the shops
+      if (i % 47 === 20) { const t = `kochi/tower${1 + Math.floor(r() * 3)}`; add(i, t, (r() < 0.5 ? -1 : 1) * (3.6 + r() * 2.5), SIZES[t], { tower: true }); }
     }
     add(split + 20, 'kochi/marine_sign', 1.5, SIZES.marineSign, { solid: true });
     for (let i = split; i < N + DRAW; i++) {
@@ -197,7 +208,11 @@ export class Race {
       if (i % 13 === 0) add(i, 'props/streetlamp', 1.25, SIZES['props/streetlamp'], { flip: true, solid: true });
       if (i % 85 === 30) add(i, 'kochi/fishing_net', -(2.6 + r() * 1.4), SIZES.fishingNet, { flip: r() < 0.5 });
       if (i % 60 === 10) add(i, 'props/ksebpole', 1.55, SIZES['props/ksebpole'], { solid: true });
+      if (i % 70 === 35) { const t = `kochi/tower${1 + Math.floor(r() * 3)}`; add(i, t, 3.4 + r() * 3, SIZES[t], { tower: true }); }   // Marine Drive skyline
     }
+    // extra hoardings on the right side of Marine Drive (these carry the partner ads)
+    const gap = Math.floor((N - split) / (sc.marineBoards + 1));
+    for (let k = 1; k <= sc.marineBoards; k++) add(split + k * gap, 'props/billboard_blank', 2.3, SIZES.billboard, { solid: true, ad: this.nextBoardAd() });
   }
 
   buildGhat(S, N, r, add) {
@@ -529,6 +544,19 @@ export class Race {
     return s;
   }
 
+  // lay an ad picture onto the blank face of a hoarding / pillar panel (face rect comes from the atlas)
+  adOverlay(baseKey, adKey, x, y, hPx, z, alpha) {
+    const f = this.frames[baseKey], tex = this.tex[adKey]; if (!f || !f.face || !tex) return;
+    const fw = f.frame.w, fh = f.frame.h, k = hPx / fh, left = x - f.anchor.x * fw * k, top = y - f.anchor.y * fh * k;
+    const [u0, v0, u1, v1] = f.face;
+    let s = this.pool[this.poolUsed];
+    if (!s) { s = new Sprite(); this.pool.push(s); this.world.addChild(s); }
+    this.poolUsed++;
+    s.texture = tex; s.visible = true; s.anchor.set(0, 0); s.rotation = 0; s.tint = 0xffffff; s.alpha = alpha;
+    s.position.set(left + u0 * fw * k, top + v0 * fh * k);
+    s.scale.set(((u1 - u0) * fw * k) / tex.width, ((v1 - v0) * fh * k) / tex.height); s.zIndex = z;
+  }
+
   render() {
     const W = this.app.screen.width, H = this.app.screen.height, P = this.cfg.palette;
     const segs = this.track.segments, len = segs.length;
@@ -565,7 +593,8 @@ export class Race {
         const sx = s.p1.screen.x + unit * sp.offset * ROAD_W;
         let hPx = sp.h * UNITS_PER_M * unit, y = s.p1.screen.y;
         if (sp.pickup) { hPx = Math.max(hPx, 14); y -= (0.15 + Math.sin(this.time * 5) * 0.06) * UNITS_PER_M * unit; }
-        this.spr(sp.key, sx, y, hPx, z++, { flip: sp.flip, clip: s.clip, alpha: s.fogA ?? 1 });
+        const base = this.spr(sp.key, sx, y, hPx, z++, { flip: sp.flip, clip: s.clip, alpha: s.fogA ?? 1 });
+        if (sp.ad && base && !(y > s.clip)) this.adOverlay(sp.key, sp.ad, sx, y, hPx, z++, s.fogA ?? 1);
       }
       for (const p of s.peds) {
         if (p.state === 'done' && p.mode === 'cross') continue;

@@ -41,6 +41,12 @@ async function boot() {
 
   const sheets = await Promise.all((await (await fetch('assets/atlases.json')).json()).map((f) => Assets.load('assets/' + f)));
   const sheet = mergeSheets(sheets);
+  // swappable ads (tools/make_ads.mjs): textures go in with the sprites as ads/<id>_wide / ads/<id>_tall
+  try {
+    state.ads = await (await fetch('ads/ads.json')).json();
+    await Promise.all(state.ads.flatMap((a) => (a.slots.includes('pillar') ? ['wide', 'tall'] : ['wide']).map(async (f) => {
+      sheet.textures[`ads/${a.id}_${f}`] = await Assets.load(`ads/${a.id}_${f}.webp`); })));
+  } catch (e) { state.ads = []; console.warn('ads not loaded', e); }
   initInput(() => togglePause());
   buildMenus(app, sheet);
   document.querySelectorAll('.back-booking').forEach((a) => (a.href = backUrl()));
@@ -105,7 +111,7 @@ function endRace() {
 function startRace(app, sheet, stageId, vehicle) {
   endRace();
   state.stage = STAGES.find((s) => s.id === stageId); state.vehicle = vehicle; state.hold = 0;
-  const r = new Race(app, sheet, state.stage, vehicle, { onEvent });
+  const r = new Race(app, sheet, state.stage, vehicle, { onEvent, ads: state.ads });
   state.race = r; state.paused = false;
   show('none'); $('#hud').classList.add('on'); $('#pad').classList.add('on'); $('#sold').innerHTML = '';
   $('#hud-stage').textContent = `Stage ${state.stage.n} · ${state.stage.name} · ${VEHICLES[vehicle].label}`;

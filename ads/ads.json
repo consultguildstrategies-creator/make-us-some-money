@@ -1,0 +1,20 @@
+{
+  "_help": "Edit this list, then run: node tools/make_ads.mjs  (writes public/ads/*.webp). 'slots' says where each ad may appear: billboard (roadside hoardings, all stages), pillar (Kochi Metro pillar panels). No prices or deposit amounts.",
+  "ads": [
+    { "id": "spaceclassified", "logo": "spaceclassified.png", "logoCard": true, "bg": "#0F2E2A", "accent": "#12B59A", "ink": "#FFFFFF",
+      "headline": "SpaceCLASSIFIED", "sub": "Virtual Address Provider",
+      "tag": "A real business address. You still need a helmet.", "foot": "", "slots": ["billboard", "pillar"] },
+    { "id": "blackridge", "logo": "blackridge.png", "bg": "#141414", "accent": "#E6D277", "ink": "#FFFFFF",
+      "headline": "BLACKRIDGE", "sub": "Law Firm",
+      "tag": "Got a challan? Not our department. Got a contract? Call us.", "foot": "", "slots": ["billboard", "pillar"] },
+    { "id": "rent24_scooter", "logo": "rent24.png", "logoInvert": true, "bg": "#FBF7EC", "accent": "#FFC60D", "ink": "#111111",
+      "headline": "RENT24", "sub": "Scooter & Bike Rental",
+      "tag": "Helmet included. Seriously, wear it.", "foot": "rent24now.com", "slots": ["billboard", "pillar"] },
+    { "id": "rent24_taxi", "logo": "rent24.png", "bg": "#FBF7EC", "accent": "#FFC60D", "ink": "#111111",
+      "headline": "RENT24 TAXI", "sub": "Need a ride? We drive.",
+      "tag": "You keep your hair.", "foot": "rent24now.com", "slots": ["billboard"] },
+    { "id": "rent24_laptop", "logo": "rent24.png", "bg": "#FBF7EC", "accent": "#FFC60D", "ink": "#111111",
+      "headline": "LAPTOP RENTAL", "sub": "Work from anywhere.",
+      "tag": "Even from a traffic block.", "foot": "rent24now.com", "slots": ["billboard"] }
+  ]
+}

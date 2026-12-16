@@ -41,3 +41,76 @@ def marine_sign():
     text("KOCHI · Walkway & Backwaters", (0, -0.05, 3.22), 0.17, white, root)
     box((0, -0.04, 2.98), (3.8, 0.02, 0.12), wave, root, 0.005)
     return root
+
+# ---------------------------------------------------------------- swappable ad faces
+def ad_face(name, loc, w, h, parent, rot=(math.pi / 2, 0, 0)):
+    """Plain light panel where the game lays the ad picture on top. Named so its corners can be measured."""
+    face = mat("Ad_Face", "F4F1E8", 0.6, emit="F4F1E8", es=0.25)
+    bpy.ops.mesh.primitive_plane_add(size=1, location=loc, rotation=rot); o = bpy.context.object
+    o.scale = (w, h, 1); bpy.ops.object.transform_apply(scale=True); o.name = name
+    o.data.materials.append(face); o.parent = parent; nofs(o)
+    return o
+
+def billboard_blank():
+    """Same 6 x 3 m hoarding as before, with an empty face for swappable ads."""
+    root = empty("Billboard")
+    steel = mat("Bb_Steel", "5E6368", 0.4, 0.7); frame = mat("Bb_Frame", "2A2C30", 0.4, 0.5); conc = mat("Ac_Conc", "8E8A84", 0.9)
+    lamp = mat("Bb_Lamp", "FFF4C8", 0.3, emit="FFF4C8", es=2)
+    for x in (-1.6, 1.6):
+        box((x, 0.25, 1.6), (0.28, 0.28, 3.2), steel, root, 0.02); box((x, 0.25, 0.12), (0.7, 0.7, 0.24), conc, root, 0.02)
+    box((0, 0.12, 4.5), (6.3, 0.18, 3.3), frame, root, 0.03)
+    box((0, 0.6, 2.95), (6.0, 0.9, 0.08), steel, root, 0.01)
+    for x in (-2.0, 0.0, 2.0):
+        rod((x, 0.2, 6.15), (x, -0.55, 6.35), 0.03, steel, root); box((x, -0.6, 6.3), (0.4, 0.2, 0.1), lamp, root, 0.02)
+    return root, ad_face("AdFace", (0, 0.01, 4.5), 6.0, 3.0, root)
+
+def metro_pillar_ad():
+    """Metro pillar + deck with a lit 3:4 ad panel strapped to the side facing traffic."""
+    root = metro_pillar()
+    frame = mat("Bb_Frame", "2A2C30", 0.4, 0.5)
+    box((0, -0.92, 4.2), (2.55, 0.08, 3.35), frame, root, 0.02)          # banner frame, wider than the pillar
+    return root, ad_face("AdFace", (0, -0.97, 4.2), 2.4, 3.2, root)
+
+# ---------------------------------------------------------------- Kochi high-rises
+def _windows_mat(name, glass, frame, rows, cols, lit=0.0):
+    """Facade material: brick-texture grid gives rows of windows and frames."""
+    m = D.materials.new(name); m.use_nodes = True; nt = m.node_tree; b = nt.nodes['Principled BSDF']
+    tc = nt.nodes.new('ShaderNodeTexCoord'); mp = nt.nodes.new('ShaderNodeMapping')
+    br = nt.nodes.new('ShaderNodeTexBrick'); br.offset = 0.0; br.squash = 1.0
+    br.inputs['Scale'].default_value = 1.0; br.inputs['Mortar Size'].default_value = 0.22 / max(rows, cols)
+    br.inputs['Brick Width'].default_value = 1.0 / cols; br.inputs['Row Height'].default_value = 1.0 / rows
+    br.inputs['Color1'].default_value = (*srgb(glass), 1); br.inputs['Color2'].default_value = (*srgb(glass), 1)
+    br.inputs['Mortar'].default_value = (*srgb(frame), 1)
+    nt.links.new(tc.outputs['Generated'], mp.inputs['Vector'])
+    # project facades with object x (or y) and z so each face gets the grid
+    sep = nt.nodes.new('ShaderNodeSeparateXYZ'); comb = nt.nodes.new('ShaderNodeCombineXYZ'); mx = nt.nodes.new('ShaderNodeMath'); mx.operation = 'ADD'
+    nt.links.new(tc.outputs['Generated'], sep.inputs['Vector']); nt.links.new(sep.outputs['X'], mx.inputs[0]); nt.links.new(sep.outputs['Y'], mx.inputs[1])
+    nt.links.new(mx.outputs[0], comb.inputs['X']); nt.links.new(sep.outputs['Z'], comb.inputs['Y'])
+    nt.links.new(comb.outputs['Vector'], br.inputs['Vector'])
+    nt.links.new(br.outputs['Color'], b.inputs['Base Color'])
+    b.inputs['Roughness'].default_value = 0.25; b.inputs['Metallic'].default_value = 0.3
+    if lit:
+        nt.links.new(br.outputs['Color'], b.inputs['Emission Color']); b.inputs['Emission Strength'].default_value = lit
+    return m
+
+def tower(kind=1):
+    root = empty("Tower")
+    if kind == 1:                     # blue glass office tower with a crown
+        w, d, h = 16, 16, 62
+        box((0, 0, h / 2), (w, d, h), _windows_mat("Tw_Glass1", "3F7FB8", "D6DCE2", 20, 6), root, 0.1)
+        box((0, 0, h + 1.5), (w * 0.7, d * 0.7, 3), mat("Tw_Crown", "D6DCE2", 0.4), root, 0.1)
+        rod((0, 0, h + 3), (0, 0, h + 12), 0.25, mat("Ac_Galv", "A2A6AA", 0.35, 0.8), root)
+    elif kind == 2:                   # cream apartment block with balconies
+        w, d, h = 20, 14, 48
+        box((0, 0, h / 2), (w, d, h), _windows_mat("Tw_Apt", "6B8DA6", "EFE6D2", 16, 8), root, 0.1)
+        bal = mat("Tw_Bal", "E4D8BE", 0.6)
+        for k in range(1, 16):
+            box((0, -d / 2 - 0.5, k * 3.0), (w * 0.92, 1.0, 0.25), bal, root, 0.02)
+        box((0, 0, h + 1.2), (6, 6, 2.4), mat("Tw_Tank", "9AA3A9", 0.6), root, 0.1)
+    else:                             # slim teal-glass tower, stepped top
+        w, d, h = 12, 12, 76
+        box((0, 0, h / 2), (w, d, h), _windows_mat("Tw_Glass3", "2E8C8C", "CFD8D8", 26, 4), root, 0.1)
+        box((0, 0, h + 3), (w * 0.75, d * 0.75, 6), _windows_mat("Tw_Glass3b", "2E8C8C", "CFD8D8", 2, 3), root, 0.1)
+        box((0, 0, h + 7), (w * 0.4, d * 0.4, 2), mat("Tw_Crown", "D6DCE2", 0.4), root, 0.1)
+    box((0, 0, 0.6), (w + 4, d + 4, 1.2), mat("Pad", "BFB094", 0.9), root, 0.0)    # podium on the ground
+    return root
