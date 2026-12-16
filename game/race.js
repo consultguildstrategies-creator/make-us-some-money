@@ -199,7 +199,7 @@ export class Race {
           { solid: true, onRoad: true, hitW: 0.1, ad: withAd ? `ads/${this.pillarAds[(n / 2) % this.pillarAds.length]}_tall` : undefined });
       }
       // MG Road skyline: high-rises behind the shops
-      if (i % 47 === 20) { const t = `kochi/tower${1 + Math.floor(r() * 3)}`; add(i, t, (r() < 0.5 ? -1 : 1) * (3.6 + r() * 2.5), SIZES[t], { tower: true }); }
+      if (i % 47 === 20) { const t = `kochi/tower${1 + Math.floor(r() * 3)}`; add(i, t, (r() < 0.5 ? -1 : 1) * (5.5 + r() * 3.5), SIZES[t], { tower: true }); }   // well behind the shops
     }
     add(split + 20, 'kochi/marine_sign', 1.5, SIZES.marineSign, { solid: true });
     for (let i = split; i < N + DRAW; i++) {
@@ -208,7 +208,7 @@ export class Race {
       if (i % 13 === 0) add(i, 'props/streetlamp', 1.25, SIZES['props/streetlamp'], { flip: true, solid: true });
       if (i % 85 === 30) add(i, 'kochi/fishing_net', -(2.6 + r() * 1.4), SIZES.fishingNet, { flip: r() < 0.5 });
       if (i % 60 === 10) add(i, 'props/ksebpole', 1.55, SIZES['props/ksebpole'], { solid: true });
-      if (i % 70 === 35) { const t = `kochi/tower${1 + Math.floor(r() * 3)}`; add(i, t, 3.4 + r() * 3, SIZES[t], { tower: true }); }   // Marine Drive skyline
+      if (i % 70 === 35) { const t = `kochi/tower${1 + Math.floor(r() * 3)}`; add(i, t, 5 + r() * 3.5, SIZES[t], { tower: true }); }   // Marine Drive skyline
     }
     // extra hoardings on the right side of Marine Drive (these carry the partner ads)
     const gap = Math.floor((N - split) / (sc.marineBoards + 1));
