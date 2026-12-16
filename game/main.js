@@ -24,11 +24,12 @@ function saveResult(stageId, res) {
 }
 
 // ------------------------------------------------------------------ back to the booking form
+const BOOKING = 'https://www.rent24now.com/twowheelers';   // Rent24 two-wheeler booking page
 function backUrl() {
   try {
-    const u = new URL(new URLSearchParams(location.search).get('back') || 'https://rent24now.com/');
-    return (u.protocol === 'https:' && (u.hostname === 'rent24now.com' || u.hostname.endsWith('.rent24now.com'))) ? u.href : 'https://rent24now.com/';
-  } catch { return 'https://rent24now.com/'; }
+    const u = new URL(new URLSearchParams(location.search).get('back') || BOOKING);
+    return (u.protocol === 'https:' && (u.hostname === 'rent24now.com' || u.hostname.endsWith('.rent24now.com'))) ? u.href : BOOKING;
+  } catch { return BOOKING; }
 }
 
 async function boot() {
@@ -57,7 +58,7 @@ async function boot() {
     }
     fpsN++; fpsT += dt; if (fpsT >= 1) { window.__fps = fpsN / fpsT; fpsN = 0; fpsT = 0; }
   });
-  window.__MUSM = { app, state, keys, sheet, start: (st, v) => startRace(app, sheet, st, v) };
+  window.__MUSM = { app, state, keys, sheet, start: (st, v) => startRace(app, sheet, st, v), hud: (r) => { hudT = 0; hud(r); } };
 }
 
 function mergeSheets(sheets) {
@@ -109,6 +110,7 @@ function startRace(app, sheet, stageId, vehicle) {
   show('none'); $('#hud').classList.add('on'); $('#pad').classList.add('on'); $('#sold').innerHTML = '';
   $('#hud-stage').textContent = `Stage ${state.stage.n} · ${state.stage.name} · ${VEHICLES[vehicle].label}`;
   countdown(r);
+  if (state.stage.chases) setTimeout(() => state.race === r && toast('🚨 KOCHI RULE', 'Watch the Metro pillars in the middle of MG Road. And the police jeep.', 'info'), 300);
   if (state.stage.elephants) setTimeout(() => state.race === r && toast('🐘 MUNNAR RULE', 'Wild elephants cross this road. Honk at one and the game is over.', 'info'), 300);
   return r;
 }
@@ -145,6 +147,10 @@ function onEvent(e, r) {
     case 'policeEscaped': toast('💨 ESCAPED', 'Too fast for the officer’s phone camera.', 'good'); break;
     case 'helmet': toast('⛑️ HELMET PICKED UP', HELMET_LINE, 'good'); break;
     case 'rivalCaught': toast('📸 RIVAL CAUGHT', pick(RIVAL_CAUGHT[e.id]), 'info'); break;
+    case 'chaseStart': toast('🚨 INTERCEPTOR!', 'A police jeep is chasing you. Full throttle, clean lines, lose it.', 'fine'); break;
+    case 'chaseEscaped': toast('😎 YOU LOST THEM', 'The interceptor gave up and went for tea.', 'good'); break;
+    case 'chaseHelmet': toast('⛑️ HELMET ON', 'The interceptor caught up, saw the helmet, and drove off disappointed.', 'good'); break;
+    case 'chaseCaught': break;   // the fine toast already says it
     case 'elephantAhead': toast('🐘 ELEPHANT CROSSING', 'Slow down. Wait. And whatever you do: do NOT honk.', 'info'); break;
     case 'elephantBump': toast('🐘 BOINK', 'You rode into an elephant. The elephant did not notice.', 'info'); break;
     case 'elephantAngry': toast('🐘 YOU HONKED AT AN ELEPHANT', 'It remembers. It is coming.', 'fine'); break;
@@ -169,6 +175,8 @@ let hudT = 0;
 function hud(r) {
   const now = performance.now(); if (now - hudT < 80) return; hudT = now;
   $('#hud-pos').textContent = `${r.rank()}/4`;
+  const ch = r.chase, chEl = $('#chase'); chEl.classList.toggle('on', !!ch);
+  if (ch) { chEl.querySelector('b').textContent = Math.max(0, Math.round(ch.gap)); chEl.querySelector('i').style.width = `${Math.max(0, Math.min(100, 100 - ch.gap / 1.2))}%`; }
   const ele = r.elephants && r.elephants.length && !r.elephantAttack && r.activeElephant(190);
   $('#elewarn').classList.toggle('on', !!ele); $('#k-horn').classList.toggle('nohorn', !!ele);
   $('#hud-speed').textContent = r.kmh;

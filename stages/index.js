@@ -7,6 +7,7 @@ export const SIZES = {
   'props/helmet_pickup': 0.45, shop: 3.6, billboard: 6.6,
   car: 1.55, 'traffic/autorickshaw': 1.85, 'traffic/police_jeep': 2.25, 'traffic/police_jeep_parked': 2.25,
   person: 1.72, officer: 1.85, rider: 1.72,
+  metroPillar: 11.5, marineSign: 4.6, fishingNet: 7.5,
   checkpost: 3.4, elephantSign: 3.4, eucalyptus: 11, rocks: 1.7, elephant: 3.1,
 };
 
@@ -30,8 +31,20 @@ export const STAGES = [
     aiCameras: 9, police: 3, helmets: 10,
     rivals: ['rahul', 'dev', 'mathew'],
   },
-  { id: 'kochi', n: 2, name: 'Kochi · MG Road to Marine Drive', km: 5, built: false,
-    blurb: 'Police jeep chases you. Jogging tourists. Metro pillars.' },
+  {
+    id: 'kochi', n: 2, name: 'Kochi · MG Road to Marine Drive', km: 5, built: true, seed: 5021,
+    blurb: 'Metro pillars in the middle of MG Road, joggers on Marine Drive, and a police jeep on your tail.',
+    palette: { skyTop: 0x4f9be0, skyBottom: 0xd6e9f7, hills: 0x6c9c86, hills2: 0x8db6a0,
+      grass: [0x5a8f45, 0x55893f], road: [0x5b5c61, 0x56575c], kerb: [0x1c1c1e, 0xf2f2f2],
+      lane: 0xf4f4ef, path: [0xc2b49a, 0xbbad92], water: [0x2f7fa8, 0x2b789f], seawall: 0x9c968a },
+    track: [[20, 80, 20, 0, 0], [30, 90, 30, 2, 0], [20, 70, 20, 0, 2], [30, 100, 30, -2.5, 0], [20, 120, 20, 0, -2],
+      [40, 90, 40, 3, 0], [30, 140, 30, 0, 0], [30, 90, 30, -3, 0], [20, 160, 20, 0, 1], [30, 80, 30, 2, -1]],
+    scenery: { kind: 'kochi', mgRoadFrac: 0.6, pillarEvery: 34, shopsEvery: 8, palmsEvery: 11, polesEvery: 30, lampsEvery: 15,
+      busStops: 4, billboardsEvery: 300 },
+    traffic: 46, peds: { crossing: 16, roadside: 100, reporters: 24 }, joggers: 34,
+    aiCameras: 7, police: 2, helmets: 10, chases: [0.3, 0.72],
+    rivals: ['rahul', 'dev', 'mathew'],
+  },
   {
     id: 'munnar', n: 3, name: 'Munnar Ghat Road', km: 6, built: true, seed: 6011,
     blurb: 'Hairpin bends, mist and tea estates. Wild elephants cross here. Do NOT honk.',

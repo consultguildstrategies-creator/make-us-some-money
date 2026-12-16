@@ -17,6 +17,9 @@ const WITNESS = {
   woman_churidar: 'Bank officer on her lunch break',
   student: 'Engineering student (filming for reels)',
   elder: 'Grandfather with suspiciously good eyesight',
+  jogger1: 'German tourist on his 10K morning run',
+  jogger2: 'Fitness influencer (live on Instagram)',
+  jogger3: 'Marine Drive walking-club president',
 };
 
 const EXCUSES = [
@@ -124,7 +127,7 @@ export const HELMET_LINE = 'Helmet ON for 10 seconds. The cameras see a law-abid
 
 export const PLACES = {
   thrissur: ['Swaraj Round', 'MG Road', 'Shakthan Nagar', 'Round North', 'Round South', 'Paliyam Road', 'Patturaikkal Junction', 'near the tea stall', 'outside the medical shop', 'at the bus stop'],
-  kochi: ['MG Road', 'Marine Drive', 'Jos Junction', 'Shanmugham Road'],
+  kochi: ['MG Road', 'under the Metro', 'Jos Junction', 'Shanmugham Road', 'Marine Drive walkway', 'near the Chinese fishing nets', 'Rainbow Bridge'],
   munnar: ['Ghat Road', 'Tea estate bend', 'Checkpost', 'Hairpin 7'],
 };
 
@@ -145,7 +148,8 @@ export function vehicleName(key) {
 
 export function makeEntry(n, source, info, stageId, time) {
   const mm = Math.floor(time / 60), ss = Math.floor(time % 60).toString().padStart(2, '0');
-  const by = source === 'camera' ? `AI Camera #${info.cam || n}` : source === 'police' ? 'Traffic Police (phone camera, 48 MP)'
+  const by = source === 'camera' ? `AI Camera #${info.cam || n}` : source === 'police'
+    ? (info.chase ? 'Highway Police interceptor jeep (dashcam, siren on)' : 'Traffic Police (phone camera, 48 MP)')
     : `${WITNESS[info.who] || 'A pedestrian'} (after being hit)`;
   if (n === 1) bag = new Map();
   return {

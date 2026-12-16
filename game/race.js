@@ -59,8 +59,11 @@ export class Race {
     const add = (i, key, offset, h, extra = {}) => S[Math.max(0, Math.min(S.length - 1, i))].sprites.push({ key, offset, h, ...extra });
 
     // scenery: town (shops, palms, poles, lamps) or ghat road (tea estates, eucalyptus, rocks, chevrons on bends)
-    if ((c.scenery.kind || 'town') === 'ghat') this.buildGhat(S, N, r, add);
-    else for (let i = 30; i < N + DRAW; i++) {
+    const kind = c.scenery.kind || 'town';
+    if (kind === 'ghat') this.buildGhat(S, N, r, add);
+    if (kind === 'kochi') this.buildKochi(S, N, r, add);
+    const townEnd = kind === 'kochi' ? Math.floor(N * c.scenery.mgRoadFrac) : N + DRAW;
+    if (kind !== 'ghat') for (let i = 30; i < townEnd; i++) {
       if (i % c.scenery.shopsEvery === 0) {
         const side = r() < 0.5 ? -1 : 1, kind = SHOPS[Math.floor(r() * SHOPS.length)];
         add(i, `props/shop_${kind}`, side * (1.55 + r() * 0.2), SIZES.shop, { solid: true });
@@ -73,11 +76,11 @@ export class Race {
     this.billboards = [];
     const ADS = ['taxi', 'laptop', 'scooter', 'web'];
     for (let i = 120, k = 0; i < N; i += c.scenery.billboardsEvery || 330, k++) {
-      const side = k % 2 ? -1 : 1;
+      const side = (k % 2 && !S[i].waterL) ? -1 : 1;                 // never stand a billboard in the backwaters
       add(i, `props/billboard_${ADS[k % ADS.length]}`, side * 2.25, SIZES.billboard, { solid: true });
       this.billboards.push(i);
     }
-    for (let k = 0; k < c.scenery.busStops; k++) add(Math.floor(200 + r() * (N - 400)), 'props/busstop', -1.55, SIZES['props/busstop'], { solid: true });
+    for (let k = 0; k < c.scenery.busStops; k++) add(Math.floor(200 + r() * (Math.min(N, townEnd) - 400)), 'props/busstop', -1.55, SIZES['props/busstop'], { solid: true });
 
     // AI cameras (always on the right kerb, arm over the road) - the fine logic arrives in step 4
     this.cameras = [];
@@ -113,6 +116,9 @@ export class Race {
         this.elephants.push(e); S[e.seg].elephants = (S[e.seg].elephants || []); S[e.seg].elephants.push(e);
       }
     }
+    // police interceptor chases: start behind you at these fractions of the stage
+    this.chases = (c.chases || []).map((f) => ({ at: Math.floor(N * f), state: 'wait', gap: 0, t: 0 }));
+    this.chase = null;
     // helmet pick-ups lying on the road
     this.helmets = [];
     for (let k = 0; k < (c.helmets || 4); k++) {
@@ -145,6 +151,16 @@ export class Race {
       this.peds.push({ seg: i, z: i * SEG, offset: -dir * 1.25, who: pk(), mode: 'cross', dir, t: 0, armed: true, speed: 0.38 + r() * 0.2 });
     }
     for (const p of this.peds) S[p.seg].peds.push(p);
+    // Marine Drive joggers: run along the walkway (and sometimes the road edge) in the same direction as you
+    if (c.joggers) {
+      const from = this.marineStart || 200;
+      for (let k = 0; k < c.joggers; k++) {
+        const i = Math.floor(from + r() * (N - from - 50)), onRoad = r() < 0.35;
+        const p = { seg: i, z: i * SEG, offset: -(onRoad ? 0.82 + r() * 0.1 : 1.12 + r() * 0.15),   // waterfront walkway is on the left who: `jogger${1 + Math.floor(r() * 3)}`,
+          mode: 'jog', dir: 1, t: r() * 4, speed: SEG * (5 + r() * 3) };
+        this.peds.push(p); S[i].peds.push(p);
+      }
+    }
 
     // traffic (same direction) + rivals
     this.cars = [];
@@ -164,6 +180,24 @@ export class Race {
       offset: [-0.66, 0.66, 0.4][k], key: `riders/${id}`, h: SIZES.rider, w: W_RIDER, speed: 0, lean: 'c',
       pace: RIVALS[id].pace, finished: false }));
     for (const car of [...this.cars, ...this.rivals]) { car.seg = t.find(car.z); car.seg.cars.push(car); }
+  }
+
+  // Kochi: MG Road under the Metro (pillars in the median), then Marine Drive along the backwaters
+  buildKochi(S, N, r, add) {
+    const sc = this.cfg.scenery, split = Math.floor(N * sc.mgRoadFrac);
+    this.marineStart = split;
+    for (let i = 60; i < split; i++) {
+      S[i].median = true;
+      if (i % sc.pillarEvery === 0) add(i, 'kochi/metro_pillar', 0, SIZES.metroPillar, { solid: true, onRoad: true, hitW: 0.1 });
+    }
+    add(split + 20, 'kochi/marine_sign', 1.5, SIZES.marineSign, { solid: true });
+    for (let i = split; i < N + DRAW; i++) {
+      S[i].waterL = true;
+      if (i % 9 === 4) add(i, 'props/palm', 1.9 + r() * 1.5, SIZES['props/palm'] * (0.85 + r() * 0.3), { flip: r() < 0.5 });
+      if (i % 13 === 0) add(i, 'props/streetlamp', 1.25, SIZES['props/streetlamp'], { flip: true, solid: true });
+      if (i % 85 === 30) add(i, 'kochi/fishing_net', -(2.6 + r() * 1.4), SIZES.fishingNet, { flip: r() < 0.5 });
+      if (i % 60 === 10) add(i, 'props/ksebpole', 1.55, SIZES['props/ksebpole'], { solid: true });
+    }
   }
 
   buildGhat(S, N, r, add) {
@@ -205,6 +239,13 @@ export class Race {
     const want = this.running ? (keys.left ? -1 : keys.right ? 1 : 0) : 0;
     this.steer += (want - this.steer) * Math.min(1, dt * 8);
 
+    // solid things standing on the road itself (Kochi Metro pillars in the median)
+    for (const sp of seg.sprites) {
+      if (sp.onRoad && overlap(this.playerX, W_RIDER, sp.offset, sp.hitW) && this.speed > v.maxSpeed * 0.05) {
+        this.speed = v.maxSpeed / 8; this.playerX += this.playerX < sp.offset ? -0.06 : 0.06;
+        this.shake = 0.35; sfx.bump(); this.emit('crash', { what: sp.key }); break;
+      }
+    }
     // off the tarmac: footpath drag and solid scenery
     if (Math.abs(this.playerX) > 1) {
       if (this.speed > v.maxSpeed * 0.35) this.speed -= v.maxSpeed * 1.4 * dt;
@@ -232,7 +273,7 @@ export class Race {
 
     this.position = Math.min(this.position + dt * this.speed, this.trackLength - PLAYER_Z - SEG * 2);
     this.skyOffset += 0.0006 * seg.curve * pct;
-    this.updateCars(dt); this.updatePeds(dt, seg); this.updateElephants(dt);
+    this.updateCars(dt); this.updatePeds(dt, seg); this.updateElephants(dt); this.updateChase(dt);
     if (this.running && !this.finished) this.checkLaw(dt);
     if (this.helmetT > 0) this.helmetT -= dt;
     if (this.shake > 0) this.shake -= dt; if (this.flash > 0) this.flash -= dt;
@@ -359,17 +400,19 @@ export class Race {
         if (overlap(rv.offset, W_RIDER * 1.6, o.offset, o.w)) { dir = rv.offset > o.offset ? 1 : -1; if (Math.abs(rv.offset + dir * 0.4) > 0.85) dir = -dir; }
       }
       for (const p of s.peds) if (p.mode === 'cross' && p.state === 'walk' && overlap(rv.offset, W_RIDER * 2, p.offset, W_PED)) dir = rv.offset > p.offset ? 1 : -1;
+      for (const sp of s.sprites) if (sp.onRoad && overlap(rv.offset, W_RIDER * 2, sp.offset, sp.hitW)) dir = rv.offset >= sp.offset ? 1 : -1;
     }
     rv.offset = Math.max(-0.85, Math.min(0.85, rv.offset + dir * dt * 0.9));
     const l = dir * 2; rv.lean = l <= -2 ? 'l2' : l >= 2 ? 'r2' : 'c';
   }
 
   updatePeds(dt, playerSeg) {
-    const segs = this.track.segments, pz = this.position + PLAYER_Z;
+    const segs = this.track.segments, pz = this.position + PLAYER_Z, moved = [];
     for (let n = 0; n < DRAW; n++) {
       const s = segs[(playerSeg.index + n) % segs.length];
       for (const p of s.peds) {
         p.t += dt;
+        if (p.mode === 'jog' && p.state !== 'hit') { p.z += p.speed * dt; if (Math.floor(p.z / SEG) !== p.seg) moved.push([s, p]); }
         if (p.mode === 'cross' && p.armed && p.z - pz < 55 * SEG) { p.armed = false; p.state = 'walk'; }
         if (p.state === 'walk') { p.offset += p.dir * p.speed * dt; if (Math.abs(p.offset) > 1.3) p.state = 'done'; }
         if (p.state === 'hit') { p.fly += dt; continue; }
@@ -380,6 +423,37 @@ export class Race {
           if (this.helmetT <= 0) this.fine('ped', { who: p.who });
         }
       }
+    }
+    for (const [s, p] of moved) {
+      s.peds.splice(s.peds.indexOf(p), 1); p.seg = Math.floor(p.z / SEG);
+      if (p.seg < segs.length) segs[p.seg].peds.push(p); else p.state = 'done';
+    }
+  }
+
+  // ------------------------------------------------------------------ police interceptor chase (Kochi)
+  // A jeep starts CHASE_START metres behind you. It drives at a steady pace just under your top speed:
+  // keep the throttle open and dodge cleanly and you pull away; crash or slow down and it closes in.
+  updateChase(dt) {
+    if (!this.chases || !this.chases.length) return;
+    if (this.finished) { if (this.chase) { this.chase = null; sfx.siren && sfx.siren(false); } return; }
+    const pi = Math.floor((this.position + PLAYER_Z) / SEG), v = this.veh;
+    if (!this.chase) {
+      const c = this.chases.find((x) => x.state === 'wait' && pi >= x.at);
+      if (c && this.running) { c.state = 'on'; c.gap = 55; c.t = 0; this.chase = c; sfx.siren && sfx.siren(true); this.emit('chaseStart'); }
+      return;
+    }
+    const c = this.chase; c.t += dt;
+    const jeepSpeed = v.maxSpeed * 0.9;                                   // m/s gap change = your speed - jeep speed
+    c.gap += ((this.speed - jeepSpeed) * dt) / SEG / 2;                    // in metres (1 segment = 0.5 m)
+    if (c.gap <= 0) {                                                     // pulled alongside: photo + challan
+      c.state = 'caught'; this.chase = null; sfx.siren && sfx.siren(false);
+      if (this.helmetT > 0) this.emit('chaseHelmet'); else { this.fine('police', { chase: true }); this.emit('chaseCaught'); }
+      // the jeep overtakes and drives off ahead with lights on
+      const car = { z: this.position + PLAYER_Z + SEG * 6, offset: this.playerX > 0 ? this.playerX - 0.35 : this.playerX + 0.35,
+        key: 'traffic/police_jeep', h: SIZES['traffic/police_jeep'], w: W_CAR * 1.15, speed: v.maxSpeed * 1.15, chaser: true };
+      car.seg = this.track.find(car.z); car.seg.cars.push(car); this.cars.push(car);
+    } else if (c.gap > 120 || c.t > 26) {
+      c.state = 'escaped'; this.chase = null; sfx.siren && sfx.siren(false); this.emit('chaseEscaped');
     }
   }
 
@@ -497,10 +571,11 @@ export class Race {
         if (p.state === 'done' && p.mode === 'cross') continue;
         const sx = s.p1.screen.x + unit * p.offset * ROAD_W, hPx = SIZES.person * UNITS_PER_M * unit;
         let key, flip = false, rot = 0, yy = s.p1.screen.y, xx = sx;
-        if (p.state === 'walk' || p.mode === 'walkpath') { key = `people/${p.who}_walk${Math.floor(p.t * 6) % 4}`; flip = p.mode === 'cross' ? p.dir < 0 : p.dir > 0; }
+        if (p.mode === 'jog' && p.state !== 'hit') key = `kochi/${p.who}_${Math.floor(p.t * 7) % 4}`;
+        else if (p.state === 'walk' || p.mode === 'walkpath') { key = `people/${p.who}_walk${Math.floor(p.t * 6) % 4}`; flip = p.mode === 'cross' ? p.dir < 0 : p.dir > 0; }
         else if (p.mode === 'phone') key = `people/${p.who}_phone`;
         else key = `people/${p.who}_idle`;
-        if (p.state === 'hit') { key = `people/${p.who}_idle`; rot = p.flyDir * p.fly * 9; xx += p.flyDir * p.fly * W * 1.4; yy -= Math.sin(Math.min(p.fly * 3, Math.PI)) * H * 0.45 + p.fly * p.fly * 200; }
+        if (p.state === 'hit') { key = p.mode === 'jog' ? `kochi/${p.who}_0` : `people/${p.who}_idle`; rot = p.flyDir * p.fly * 9; xx += p.flyDir * p.fly * W * 1.4; yy -= Math.sin(Math.min(p.fly * 3, Math.PI)) * H * 0.45 + p.fly * p.fly * 200; }
         if (p.state === 'hit' && p.fly > 1.2) continue;
         this.spr(key, xx, yy, hPx, z++, { flip, rot, clip: p.state === 'hit' ? undefined : s.clip, alpha: s.fogA ?? 1 });
       }
@@ -541,6 +616,11 @@ export class Race {
     const a = s.p1.screen, b = s.p2.screen, st = s.stripe;
     if (s.fog > 0.01) P = fogged(P, s.fog);
     g.rect(0, b.y, W, a.y - b.y).fill(P.grass[st]);
+    if (s.waterL && P.water) {                                       // backwaters to the left of the walkway
+      const e1 = a.x - a.w * 1.5, e2 = b.x - b.w * 1.5;
+      quad(g, 0, a.y, e1, a.y, e2, b.y, 0, b.y, P.water[st]);
+      quad(g, e1, a.y, a.x - a.w * 1.32, a.y, b.x - b.w * 1.32, b.y, e2, b.y, P.seawall);
+    }
     const pw1 = a.w * 1.32, pw2 = b.w * 1.32;                       // footpath
     quad(g, a.x - pw1, a.y, a.x + pw1, a.y, b.x + pw2, b.y, b.x - pw2, b.y, P.path[st]);
     const k1 = a.w * 1.06, k2 = b.w * 1.06;                         // kerb
@@ -552,6 +632,11 @@ export class Race {
         const t1 = -1 + (2 * i) / n, t2 = -1 + (2 * (i + 1)) / n;
         quad(g, a.x + a.w * t1, a.y, a.x + a.w * t2, a.y, b.x + b.w * t2, b.y, b.x + b.w * t1, b.y, (i + (s.index & 1)) % 2 ? 0x111111 : 0xffffff);
       }
+    } else if (s.median) {                                            // raised Metro median, yellow/black kerb
+      const m1 = a.w * 0.09, m2 = b.w * 0.09;
+      quad(g, a.x - m1, a.y, a.x + m1, a.y, b.x + m2, b.y, b.x - m2, b.y, st ? 0xf2c814 : 0x1c1c1e);
+      const n1 = a.w * 0.06, n2 = b.w * 0.06;
+      quad(g, a.x - n1, a.y, a.x + n1, a.y, b.x + n2, b.y, b.x - n2, b.y, 0x9a958c);
     } else if (st === 0) {
       const l1 = a.w * 0.025, l2 = b.w * 0.025;                     // centre dashes
       quad(g, a.x - l1, a.y, a.x + l1, a.y, b.x + l2, b.y, b.x - l2, b.y, P.lane);
@@ -578,7 +663,7 @@ export class Race {
     this.hills.position.set(-off * 2 * W, -playerY / UNITS_PER_M * 0.6);
   }
 
-  destroy() { setEngine(0, false); this.root.destroy({ children: true }); }
+  destroy() { setEngine(0, false); sfx.siren && sfx.siren(false); this.root.destroy({ children: true }); }
 }
 
 // palette with every road colour pulled toward the fog colour (cached in 16 steps)
@@ -587,7 +672,7 @@ function fogged(P, f) {
   const q = Math.round(f * 16) / 16, k = P; let m = fogCache.get(k); if (!m) { m = new Map(); fogCache.set(k, m); }
   let out = m.get(q); if (out) return out;
   const fm = (c) => mix(c, P.fog, q);
-  out = { ...P, grass: P.grass.map(fm), road: P.road.map(fm), kerb: P.kerb.map(fm), path: P.path.map(fm), lane: fm(P.lane) };
+  out = { ...P, grass: P.grass.map(fm), road: P.road.map(fm), kerb: P.kerb.map(fm), path: P.path.map(fm), lane: fm(P.lane), water: P.water && P.water.map(fm), seawall: P.seawall && fm(P.seawall) };
   m.set(q, out); return out;
 }
 function overlap(x1, w1, x2, w2) { return Math.abs(x1 - x2) < (w1 + w2); }

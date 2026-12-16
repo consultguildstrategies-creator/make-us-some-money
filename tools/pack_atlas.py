@@ -7,8 +7,8 @@ from PIL import Image
 
 SRC, OUT = sys.argv[1], sys.argv[2]
 PAGE = 2048; PAD = 2
-GROUPS = ["riders", "traffic", "people", "police", "props", "munnar"]
-SCALE = {"riders": 1.0, "traffic": 1.0, "people": 0.85, "police": 0.85, "props": 1.0, "munnar": 1.0}
+GROUPS = ["riders", "traffic", "people", "police", "props", "munnar", "kochi"]
+SCALE = {"riders": 1.0, "traffic": 1.0, "people": 0.85, "police": 0.85, "props": 1.0, "munnar": 1.0, "kochi": 1.0}
 
 def load(f, scale):
     im = Image.open(f).convert("RGBA")

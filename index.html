@@ -45,6 +45,7 @@
   .report p { margin: 2px 0; } .report i { color: #555; } .report .st { color: #b00; font-weight: 700; } .report .clean { margin: 0; }
   #safety { font-weight: 800; color: var(--y); text-align: center; }
   a.btn { font-weight: 700; border-radius: 12px; padding: 12px 22px; text-decoration: none; background: #fff; color: var(--ink); }
+  a.btn.ghost { background: transparent; color: #fff; border: 2px solid rgba(255,255,255,.45); }
   #paused .report { max-width: 560px; width: 100%; text-align: left; }
   .card.locked { opacity: .45; cursor: not-allowed; }
   #hud { position: fixed; inset: 0; pointer-events: none; display: none; z-index: 3; font-weight: 700; text-shadow: 0 2px 2px #000; }
@@ -124,6 +125,11 @@
   @keyframes blink { 50% { opacity: .35; } }
   #k-horn.nohorn { background: rgba(215,38,61,.75); border-color: #fff; }
   #k-horn.nohorn::after { content: ' 🚫'; }
+  #chase { position: absolute; left: 50%; top: 64px; transform: translateX(-50%); background: rgba(20,22,26,.85); border: 2px solid #2b6bff;
+    padding: 6px 14px; border-radius: 12px; font-size: 15px; display: none; text-align: center; animation: sirenb .5s steps(2) infinite; }
+  #chase.on { display: block; } #chase em { display: block; height: 6px; background: #333; border-radius: 4px; margin-top: 4px; overflow: hidden; }
+  #chase i { display: block; height: 100%; background: linear-gradient(90deg, #ff2020, #2b6bff); }
+  @keyframes sirenb { 50% { border-color: #ff2020; } }
 </style>
 </head>
 <body>
@@ -134,7 +140,8 @@
   <h1>MAKE US SOME MONEY</h1>
   <div class="sub">with love, Keralam AI Camera</div>
   <div class="stamp">NO HELMET · ₹500 PER SMILE</div>
-  <button id="btn-play">Ride</button>
+  <div class="row"><button id="btn-play">Ride</button>
+    <a class="btn ghost back-booking" id="btn-book" href="https://www.rent24now.com/twowheelers" rel="noopener">Book a two-wheeler</a></div>
   <div class="partners"><img src="assets/brand_rent24.webp" alt="Rent24"><span>×</span><img src="assets/brand_nm.webp" alt="Nomadic Mirage"></div>
   <div class="foot">A game developed in partnership between <b>Rent24</b> and <b>Nomadic Mirage</b> · rent24now.com</div>
 </section>
@@ -158,7 +165,7 @@
   </div>
   <div id="safety"></div>
   <div class="row"><button id="btn-again">Ride again</button><button class="ghost" id="btn-menu">Stages</button>
-    <a class="btn back-booking" href="https://rent24now.com/" rel="noopener">Back to my booking</a></div>
+    <a class="btn back-booking" href="https://www.rent24now.com/twowheelers" rel="noopener">Back to my booking</a></div>
   <div class="credit">Developed in partnership by Rent24 × Nomadic Mirage</div>
 </section>
 
@@ -176,6 +183,7 @@
   <div id="helm">⛑️ Helmet on · <span>10</span>s</div>
   <div id="topbtns"><button id="btn-pause">❚❚</button><button id="btn-mute">🔊</button></div>
   <div id="toast"></div>
+  <div id="chase">🚨 Police jeep behind you · <b>55</b> m<em><i></i></em></div>
   <div id="elewarn">🐘 ELEPHANT AHEAD · DON'T HORN!</div>
 </div>
 <div id="count"></div>

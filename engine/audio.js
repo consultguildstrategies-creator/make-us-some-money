@@ -1,5 +1,5 @@
 // Live-synthesised sound (Web Audio). No audio files.
-let ctx = null, eng = null, master = null, hornCurve = null;
+let ctx = null, eng = null, master = null, hornCurve = null, siren = null;
 export let muted = false;
 
 export function unlockAudio() {
@@ -71,6 +71,16 @@ export const sfx = {
     o.frequency.exponentialRampToValueAtTime(620, t + 1.1); o2.frequency.setValueAtTime(330, t); o2.frequency.exponentialRampToValueAtTime(1100, t + 0.5);
     g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.25, t + 0.08); g.gain.exponentialRampToValueAtTime(0.001, t + 1.2);
     o.connect(g); o2.connect(g); g.connect(master); o.start(t); o2.start(t); o.stop(t + 1.25); o2.stop(t + 1.25);
+  },
+  // two-tone police siren, looping while a chase is on
+  siren: (on) => {
+    if (!ctx) return;
+    if (!on || muted) { if (siren) { try { siren.o.stop(); } catch {} siren = null; } return; }
+    if (siren) return;
+    const o = ctx.createOscillator(), lfo = ctx.createOscillator(), lg = ctx.createGain(), g = ctx.createGain();
+    o.type = 'square'; o.frequency.value = 750; lfo.type = 'square'; lfo.frequency.value = 1.6; lg.gain.value = 160;
+    lfo.connect(lg); lg.connect(o.frequency); g.gain.value = 0.035; o.connect(g); g.connect(master); o.start(); lfo.start();
+    siren = { o, lfo }; o.onended = () => { try { lfo.stop(); } catch {} };
   },
   win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.25, 'triangle', 0.12, i * 0.12)),
 };
