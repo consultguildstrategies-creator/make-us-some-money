@@ -1,4 +1,6 @@
-# Make Us Some Money — with love, Keralam AI Camera
+# AI Camera Love
+
+*(formerly "Make Us Some Money"; the repository keeps its old name so the link does not change)*
 
 A Rent24 browser racing game (Road Rash style) played while customers wait for a vehicle.
 Ride a scooter or a bike without a helmet through Thrissur, Kochi and Munnar; AI cameras,

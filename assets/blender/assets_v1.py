@@ -1,4 +1,4 @@
-"""Make Us Some Money - game assets v1 (Blender 5.x, bpy).
+"""AI Camera Love (formerly Make Us Some Money) - game assets v1 (Blender 5.x, bpy).
 New assets only; Rent24 Blender Kit files are appended read-only, never modified.
 Conventions: vehicles face +Y, wheels on z=0; camera for 'rear' views sits at -Y.
 """

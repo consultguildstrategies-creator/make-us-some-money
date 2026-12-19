@@ -7,7 +7,7 @@ export const LADDER = [
   { at: 2500, item: 'Gold chain', icon: '📿', text: "Amma's chain is gone. She hasn't been told yet." },
   { at: 4000, item: 'Your own bike', icon: '🏍️', text: 'Sold your bike to pay for riding a rented one.' },
   { at: 6000, item: 'Land', icon: '🌴', text: '5 cents of land sold. The broker is the real winner.' },
-  { at: 8000, item: 'House', icon: '🏠', text: 'HOUSE SOLD. Challan paid. Keralam AI Camera thanks you.', final: true },
+  { at: 8000, item: 'House', icon: '🏠', text: 'HOUSE SOLD. Challan paid. AI Camera loves you.', final: true },
 ];
 
 const WITNESS = {
